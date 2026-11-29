@@ -20052,6 +20052,14 @@ function asRenderDetalle(c){
         <div class="field full">
           <div class="sec-descripcion"><label>Relato de los hechos</label></div>
           <textarea id="dn-relato" style="min-height:110px;border-radius:0 0 8px 8px;border-top:none;border-color:#e0cc80" placeholder="¿Qué pasó?, ¿Cuándo?, ¿Dónde? y ¿Quiénes participaron?..."></textarea>
+          <div id="dn-audio-wrap" style="margin-top:8px;border:1px dashed #e0cc80;border-radius:8px;padding:9px 11px;background:#fffdf6">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button type="button" id="dn-audio-rec" onclick="dnAudioToggle()" style="display:inline-flex;align-items:center;gap:.35rem;background:#c0392b;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:.84rem;font-weight:600;cursor:pointer">🎤 Grabar audio</button>
+              <span id="dn-audio-status" style="font-size:.82rem;color:#555"></span>
+            </div>
+            <div id="dn-audio-preview" style="margin-top:7px;display:none"></div>
+            <div style="font-size:.72rem;color:#8a6d1a;margin-top:6px">Opcional, en vez de (o además de) escribir. Máx. 3 min. Tu voz queda en la grabación (puede identificarte) y el audio se elimina a los 7 días.</div>
+          </div>
         </div>
         <div class="field">
           <label>Testigos (opcional)</label>
@@ -20191,6 +20199,7 @@ function asRenderDetalle(c){
     </div>
 
     <!-- ══ EVIDENCIAS ══ -->
+    <div id="den-audio"></div>
     <div id="den-evidencias"></div>
 
     <!-- Acciones footer -->
@@ -21674,6 +21683,7 @@ function denRenderDetalle(d){
   // Timeline
   denRenderTimeline(d);
   // Evidencias
+  try{ _dnAudioDetalle(d); }catch(e){}
   var _de=document.getElementById('den-evidencias'); if(_de) _de.innerHTML = d._docId ? evPanelHTML('denuncias', d._docId, d.adjuntos||[]) : '';
 }
 
@@ -21909,7 +21919,69 @@ function denCambiarEstado(estado){
 }
 
 // ── Nueva denuncia manual ──
-function denGuardarNueva(){
+/* ── Denuncia: grabación de audio (opción B) — máx 3 min, se sube al enviar ── */
+var _dnAudioBlob=null, _dnAudioDur=0, _dnRec=null, _dnRecChunks=[], _dnRecTimer=null, _dnRecStart=0;
+var DN_AUDIO_MAX=180;
+function _dnFmtDur(s){ s=s||0; var m=Math.floor(s/60), r=s%60; return m+':'+(r<10?'0':'')+r; }
+function _dnAudioStatus(t){ var e=document.getElementById('dn-audio-status'); if(e) e.textContent=t||''; }
+function dnAudioToggle(){
+  if(_dnRec && _dnRec.state==='recording'){ dnAudioDetener(); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast('⚠️ Este navegador no permite grabar audio (requiere HTTPS).'); return; }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    var mime=''; try{ if(window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime='audio/webm;codecs=opus'; }catch(e){}
+    try{ _dnRec = mime ? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream); }catch(e){ toast('⚠️ No se pudo iniciar la grabación.'); try{stream.getTracks().forEach(function(t){t.stop();});}catch(_){} return; }
+    _dnRecChunks=[];
+    _dnRec.ondataavailable=function(ev){ if(ev.data && ev.data.size) _dnRecChunks.push(ev.data); };
+    _dnRec.onstop=function(){
+      try{ stream.getTracks().forEach(function(t){t.stop();}); }catch(e){}
+      if(_dnRecTimer){ clearInterval(_dnRecTimer); _dnRecTimer=null; }
+      _dnAudioDur=Math.round((Date.now()-_dnRecStart)/1000);
+      _dnAudioBlob=new Blob(_dnRecChunks,{type:(_dnRec&&_dnRec.mimeType)||'audio/webm'});
+      var b=document.getElementById('dn-audio-rec'); if(b){ b.textContent='🎤 Grabar audio'; b.style.background='#c0392b'; }
+      _dnAudioStatus(''); _dnAudioRenderPreview();
+    };
+    _dnRecStart=Date.now(); _dnRec.start();
+    var b=document.getElementById('dn-audio-rec'); if(b){ b.textContent='■ Detener'; b.style.background='#7a1f1f'; }
+    _dnRecTimer=setInterval(function(){
+      var s=Math.round((Date.now()-_dnRecStart)/1000);
+      _dnAudioStatus('🔴 Grabando… '+_dnFmtDur(s)+' / '+_dnFmtDur(DN_AUDIO_MAX));
+      if(s>=DN_AUDIO_MAX) dnAudioDetener();
+    }, 250);
+    _dnAudioStatus('🔴 Grabando…');
+  }).catch(function(){ toast('⚠️ Permiso de micrófono denegado.'); });
+}
+function dnAudioDetener(){ try{ if(_dnRec && _dnRec.state==='recording') _dnRec.stop(); }catch(e){} }
+function _dnAudioRenderPreview(){
+  var el=document.getElementById('dn-audio-preview'); if(!el) return;
+  if(!_dnAudioBlob){ el.style.display='none'; el.innerHTML=''; return; }
+  var url=URL.createObjectURL(_dnAudioBlob);
+  el.style.display='block';
+  el.innerHTML='<audio controls src="'+url+'" style="width:100%;max-width:300px;vertical-align:middle"></audio> <button type="button" onclick="dnAudioQuitar()" style="background:none;border:1px solid #ccc;border-radius:6px;padding:3px 9px;font-size:.76rem;cursor:pointer;color:#555;margin-left:6px">Quitar</button> <span style="font-size:.76rem;color:#555">('+_dnFmtDur(_dnAudioDur)+')</span>';
+}
+function dnAudioQuitar(){ _dnAudioBlob=null; _dnAudioDur=0; _dnRecChunks=[]; _dnAudioRenderPreview(); }
+window.dnAudioToggle=dnAudioToggle; window.dnAudioQuitar=dnAudioQuitar;
+
+/* Lado colegio: reproductor + descarga + aviso de borrado a 7 días (en el detalle de la denuncia). */
+function _dnAudioDetalle(d){
+  var el=document.getElementById('den-audio'); if(!el) return;
+  if(!(d && d.audio && d.audio.ruta)){ el.innerHTML=''; return; }
+  var exp=d.audio.expiraTs||0;
+  var dias = exp ? Math.ceil((exp-Date.now())/(24*3600*1000)) : null;
+  var expTxt = exp ? new Date(exp).toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit',year:'numeric'}) : '';
+  var aviso = (dias!==null) ? (dias>0
+    ? '<span style="color:#b07a20">⚠️ Este audio se elimina el '+expTxt+' ('+dias+' día'+(dias===1?'':'s')+'). Descárgalo si lo necesitas.</span>'
+    : '<span style="color:#c0392b">⚠️ El audio pudo haberse eliminado (expiró el '+expTxt+').</span>') : '';
+  el.innerHTML='<div style="margin-top:8px;border-top:1px dashed var(--crema-dark);padding-top:7px">'
+    +'<div style="font-size:.78rem;font-weight:700;color:var(--verde);margin-bottom:4px">🎤 Audio del denunciante'+(d.audio.dur?(' ('+_dnFmtDur(d.audio.dur)+')'):'')+'</div>'
+    +'<div id="den-audio-player" style="font-size:.8rem;color:#777">Cargando audio…</div>'
+    +(aviso?'<div style="font-size:.74rem;margin-top:5px">'+aviso+'</div>':'')+'</div>';
+  _evStorageMod().then(function(S){ return S.getDownloadURL(S.ref(S.getStorage(), d.audio.ruta)); })
+    .then(function(url){ var p=document.getElementById('den-audio-player'); if(!p) return;
+      p.innerHTML='<audio controls src="'+url+'" style="width:100%;max-width:320px;vertical-align:middle"></audio> <a href="'+url+'" target="_blank" rel="noopener" class="btn btn-secondary" style="font-size:.74rem;padding:3px 10px;margin-left:6px"><svg class="btn-ic"><use href="#i-descargar"/></svg>Descargar</a>'; })
+    .catch(function(){ var p=document.getElementById('den-audio-player'); if(p) p.innerHTML='<span style="color:#c0392b;font-size:.8rem">No se pudo cargar el audio (puede haber expirado).</span>'; });
+}
+
+async function denGuardarNueva(){
   if(!window._fbReady){toast('❌ Sin conexión');return;}
   const cat=document.getElementById('dn-categoria').value;
   const rel=document.getElementById('dn-relato').value.trim();
@@ -21933,6 +22005,16 @@ function denGuardarNueva(){
     estado:'pendiente',ingreso_manual:true,
     bitacora:[{fecha,accion:'📋 Denuncia ingresada',tipo:'teal',detalle:`Código: ${codigo} · Categoría: ${cat} · Tipo: ${document.getElementById('dn-anonimato').value==='anonima'?'Anónima':'Identificada'}`}]
   };
+  // Audio (opción B): subir a denuncias_audio/<tid>/<codigo>/… (anónimo). Si falla, se envía solo texto.
+  if(_dnAudioBlob){
+    try{
+      var S=await _evStorageMod(); var storage=S.getStorage();
+      var _ruta='denuncias_audio/'+(window.currentTenantId||'default')+'/'+codigo+'/aud_'+Date.now()+'.webm';
+      await S.uploadBytes(S.ref(storage,_ruta), _dnAudioBlob, { contentType:(_dnAudioBlob.type||'audio/webm') });
+      var _sub=Date.now();
+      doc.audio={ ruta:_ruta, tam:_dnAudioBlob.size, dur:_dnAudioDur, subidoTs:_sub, expiraTs:_sub+7*24*3600*1000 };
+    }catch(e){ console.warn('[denuncia audio]',e); toast('⚠️ No se pudo subir el audio; se envía la denuncia solo con texto.'); }
+  }
   window._fbAddDoc(window._fbCollection(window._db,colTenant('denuncias')),doc)
     .then(()=>{toast('✅ Denuncia guardada: '+codigo);denLimpiarForm();})
     .catch(e=>toast('❌ Error: '+e.message));
@@ -21944,6 +22026,7 @@ function denLimpiarForm(){
   const r=document.getElementById('dn-relacion');if(r)r.value='';
   const a=document.getElementById('dn-anonimato');if(a)a.value='anonima';
   const nw=document.getElementById('dn-nombre-wrap');if(nw)nw.style.display='none';
+  try{ if(typeof dnAudioQuitar==='function') dnAudioQuitar(); }catch(e){}
 }
 
 // ── Eliminar denuncia ──
