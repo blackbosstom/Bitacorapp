@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Evaluación · BitácoraApp</title>
+<script src="/firebase-config.js"></script>
+<style>
+ :root{
+   --acento:#0a84ff; --acento-2:#0a84ff;
+   --bg:#f2f2f7; --surface:#ffffff; --ink:#1c1c1e; --ink-2:#6b6b70;
+   --linea:#e5e5ea; --ok:#34c759; --rojo:#ff3b30;
+   --radio:22px; --ease:cubic-bezier(.22,1,.36,1); --pop:cubic-bezier(.34,1.3,.64,1);
+   --sombra:0 8px 30px rgba(20,24,31,.08),0 1px 3px rgba(20,24,31,.06);
+ }
+ *{box-sizing:border-box}
+ html,body{margin:0}
+ body{
+   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
+   background:var(--bg); color:var(--ink);
+   font-size:18px; line-height:1.5; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+   padding:0 0 env(safe-area-inset-bottom);
+ }
+ .wrap{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+ /* Encabezado del colegio */
+ .brand{display:flex;align-items:center;gap:12px;padding:14px 4px 10px}
+ .brand img{height:44px;width:44px;object-fit:contain;border-radius:11px;background:#fff;box-shadow:var(--sombra)}
+ .brand .n{font-weight:700;font-size:1.05rem;letter-spacing:-.01em;line-height:1.15}
+ .brand .s{font-size:.82rem;color:var(--ink-2)}
+ /* Tarjetas */
+ .card{background:var(--surface);border-radius:var(--radio);box-shadow:var(--sombra);padding:22px 20px;margin:14px 0}
+ h1{font-size:1.7rem;line-height:1.1;letter-spacing:-.02em;margin:.1rem 0 .3rem;font-weight:800}
+ h2{font-size:1.15rem;letter-spacing:-.01em;margin:0 0 .2rem;font-weight:700}
+ .lead{color:var(--ink-2);font-size:1rem;margin:.1rem 0 0}
+ .muted{color:var(--ink-2);font-size:.9rem}
+ /* Pantallas */
+ .screen{display:none;animation:fade .32s var(--ease)}
+ .screen.on{display:block}
+ @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+ /* Teclado de ingreso */
+ .pinfield{display:flex;gap:12px;margin:18px 0 6px}
+ .pinfield .f{flex:1;border:2px solid var(--linea);border-radius:16px;padding:12px;text-align:center;cursor:pointer;background:#fafafafb;transition:border-color .2s var(--ease),background .2s var(--ease)}
+ .pinfield .f.act{border-color:var(--acento);background:color-mix(in srgb,var(--acento) 8%,#fff)}
+ .pinfield .f .lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);font-weight:800}
+ .pinfield .f .val{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:3px;min-height:1.5em}
+ .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+ .keys button{padding:18px 0;font-size:1.5rem;font-weight:700;border:none;border-radius:16px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);transition:transform .11s var(--pop),background .15s var(--ease)}
+ .keys button:active{transform:scale(.95);background:color-mix(in srgb,var(--acento) 10%,#fff)}
+ /* Botones */
+ .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;width:100%;border:none;border-radius:16px;padding:16px 18px;font-family:inherit;font-size:1.08rem;font-weight:700;cursor:pointer;background:#e9e9ee;color:var(--ink);transition:transform .12s var(--pop),filter .18s var(--ease),box-shadow .2s var(--ease)}
+ .btn:active{transform:scale(.98)}
+ .btn-primary{background:linear-gradient(180deg,var(--acento),var(--acento-2));color:#fff;box-shadow:0 6px 18px color-mix(in srgb,var(--acento) 36%,transparent)}
+ .btn-primary:disabled{opacity:.45;filter:grayscale(.3);cursor:not-allowed;box-shadow:none}
+ .btn-ghost{background:transparent;color:var(--acento);box-shadow:none}
+ .err{color:var(--rojo);font-size:.92rem;min-height:1.2em;margin-top:8px;font-weight:600}
+ /* Progreso */
+ .progress{position:sticky;top:0;z-index:20;padding:12px 16px;margin:0 -16px 6px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px)}
+ .progress .bar{height:9px;border-radius:99px;background:#e2e2e8;overflow:hidden}
+ .progress .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--acento),var(--acento-2));transition:width .35s var(--ease)}
+ .progress .txt{font-size:.82rem;color:var(--ink-2);margin-top:6px;font-weight:600}
+ /* Dimensiones + preguntas */
+ .dim{margin:22px 0 6px}
+ .dim .dh{font-size:1.18rem;font-weight:800;letter-spacing:-.01em}
+ .dim .dnota{font-size:.84rem;color:var(--ink-2)}
+ .q{background:var(--surface);border-radius:18px;box-shadow:var(--sombra);padding:16px 16px 12px;margin:12px 0}
+ .q .qt{font-size:1.12rem;line-height:1.35;font-weight:600;margin-bottom:12px}
+ .opts{display:flex;flex-direction:column;gap:9px}
+ .opt{display:flex;align-items:center;gap:12px;width:100%;border:2px solid var(--linea);border-radius:14px;padding:13px 15px;background:#fff;cursor:pointer;font-size:1.02rem;font-weight:600;color:var(--ink);text-align:left;transition:transform .11s var(--pop),border-color .15s var(--ease),background .15s var(--ease)}
+ .opt .em{font-size:1.3rem;line-height:1}
+ .opt:active{transform:scale(.99)}
+ .opt.sel{border-color:var(--acento);background:color-mix(in srgb,var(--acento) 10%,#fff);color:color-mix(in srgb,var(--acento) 55%,var(--ink))}
+ .opt.sel .em{filter:none}
+ /* Aviso privacidad */
+ .nota-priv{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--acento) 7%,#fff);border-radius:14px;padding:12px 14px;font-size:.9rem;color:var(--ink-2);margin:14px 0}
+ /* Estados / gracias */
+ .big-ico{width:92px;height:92px;border-radius:50%;margin:6px auto 14px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--ok) 14%,#fff)}
+ .big-ico svg{width:52px;height:52px;stroke:var(--ok);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+ .big-ico.info{background:color-mix(in srgb,var(--acento) 14%,#fff)} .big-ico.info svg{stroke:var(--acento)}
+ .center{text-align:center}
+ .check path{stroke-dasharray:48;stroke-dashoffset:48;animation:draw .55s .12s var(--ease) forwards}
+ @keyframes draw{to{stroke-dashoffset:0}}
+ .footer{text-align:center;color:var(--ink-2);font-size:.78rem;margin-top:26px}
+ @media (prefers-reduced-motion: reduce){
+   .screen,.check path{animation:none}
+   .btn:active,.keys button:active,.opt:active{transform:none}
+   .progress .fill{transition:none}
+ }
+ @media (prefers-reduced-transparency: reduce){
+   .progress{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
+ }
+ @media (prefers-contrast: more){
+   .opt,.pinfield .f{border-color:#8a8a8e}
+ }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <img id="brandLogo" alt="" style="display:none">
+    <div><div class="n" id="brandNom">Evaluación</div><div class="s">Convivencia Escolar · BitácoraApp</div></div>
+  </div>
+
+  <!-- 1) Ingreso -->
+  <section class="screen on" id="scr-login">
+    <div class="card">
+      <h1>Evaluación</h1>
+      <p class="lead">Ingresa con el número de tu <strong>Tarjeta de Convivencia</strong> y tu PIN para responder.</p>
+      <div class="pinfield">
+        <div class="f act" id="fNum" data-campo="num"><div class="lbl">N° de tarjeta</div><div class="val" id="vNum">– – – –</div></div>
+        <div class="f" id="fPin" data-campo="pin"><div class="lbl">PIN</div><div class="val" id="vPin">– –</div></div>
+      </div>
+      <div class="keys" id="keys">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <button data-k="C">C</button><button data-k="0">0</button><button data-k="del">⌫</button>
+      </div>
+      <div class="err" id="loginErr"></div>
+      <button class="btn btn-primary" id="btnComenzar" style="margin-top:14px" disabled>Comenzar</button>
+      <p class="muted" style="margin-top:12px">Tu PIN son, por defecto, los <strong>primeros 4 números de tu RUT</strong>. Si no lo sabes, pídeselo a tu profesor/a.</p>
+    </div>
+  </section>
+
+  <!-- 2) Test -->
+  <section class="screen" id="scr-test">
+    <div class="progress">
+      <div class="bar"><div class="fill" id="progFill"></div></div>
+      <div class="txt" id="progTxt">0 de 0 respondidas</div>
+    </div>
+    <div class="card" style="padding:18px 20px">
+      <h2 id="testTitulo">Evaluación</h2>
+      <p class="lead" id="testSub">Responde con sinceridad. No hay respuestas buenas ni malas.</p>
+    </div>
+    <div class="nota-priv">
+      <span>🔒</span>
+      <span>Tus respuestas son confidenciales y las usa tu colegio para mejorar la convivencia. No se comparten con tus compañeros.</span>
+    </div>
+    <div id="testBody"></div>
+    <button class="btn btn-primary" id="btnEnviar" style="margin-top:8px" disabled>Enviar mis respuestas</button>
+    <div class="err center" id="testErr" style="text-align:center"></div>
+  </section>
+
+  <!-- 3) Estado (sin medición / curso / ya respondió / error) -->
+  <section class="screen" id="scr-estado">
+    <div class="card center">
+      <div class="big-ico info" id="estIco"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="7.5" x2="12" y2="8"/></svg></div>
+      <h2 id="estTit">—</h2>
+      <p class="lead" id="estMsg">—</p>
+      <button class="btn btn-ghost" id="estVolver" style="margin-top:16px">Volver al inicio</button>
+    </div>
+  </section>
+
+  <!-- 4) Gracias -->
+  <section class="screen" id="scr-gracias">
+    <div class="card center">
+      <div class="big-ico"><svg viewBox="0 0 24 24" class="check"><path d="M5 13l4 4L19 7"/></svg></div>
+      <h1 style="font-size:1.5rem">¡Gracias! 🙌</h1>
+      <p class="lead">Tus respuestas se guardaron correctamente. Tu colegio las usará para mejorar la convivencia.</p>
+      <button class="btn btn-ghost" id="graVolver" style="margin-top:16px">Listo</button>
+    </div>
+  </section>
+
+  <div class="footer">BitácoraApp · Convivencia Escolar</div>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js';
+import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js';
+function tenantId(){
+  const q=new URLSearchParams(location.search).get('tenant');
+  if(q) return q.toLowerCase().replace(/[^a-z0-9\-]/g,'');
+  const host=location.hostname, parts=host.split('.');
+  if(host==='localhost'||host.startsWith('127.')||parts.length<3) return 'default';
+  return parts[0].toLowerCase().replace(/[^a-z0-9\-]/g,'');
+}
+const TID=tenantId();
+window._EVAL_TID = TID;
+try{
+  const app=initializeApp(window.FIREBASE_CONFIG);
+  const db=getFirestore(app);
+  const ts=await getDoc(doc(db,'tenants',TID));
+  const t=ts.exists()?ts.data():{};
+  if(t.nombre){ document.getElementById('brandNom').textContent=t.nombre; document.title='Evaluación · '+t.nombre; }
+  if(t.colorPrimario){ document.documentElement.style.setProperty('--acento',t.colorPrimario); document.documentElement.style.setProperty('--acento-2',t.colorPrimario); }
+  if(t.logoUrl){ const l=document.getElementById('brandLogo'); l.src=t.logoUrl; l.style.display='block'; }
+}catch(e){ console.warn('[eval branding]', e); }
+</script>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+  function show(id){ ['scr-login','scr-test','scr-estado','scr-gracias'].forEach(function(s){ $(s).classList.toggle('on', s===id); }); window.scrollTo(0,0); }
+
+  /* ── Teclado de ingreso ── */
+  var padNum='', padPin='', padCampo='num';
+  function padRender(){
+    $('vNum').textContent = padNum ? (padNum + '').padEnd(8,'·').replace(/(.{1})/g,'$1 ').trim() : '– – – –';
+    $('vPin').textContent = padPin ? ('•'.repeat(padPin.length)+' '+'–'.repeat(4-padPin.length)).trim() : '– –';
+    $('fNum').classList.toggle('act', padCampo==='num');
+    $('fPin').classList.toggle('act', padCampo==='pin');
+    $('btnComenzar').disabled = !(padNum.length===8 && padPin.length===4);
+  }
+  $('fNum').addEventListener('click', function(){ padCampo='num'; padRender(); });
+  $('fPin').addEventListener('click', function(){ padCampo='pin'; padRender(); });
+  $('keys').addEventListener('click', function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var k=b.getAttribute('data-k');
+    $('loginErr').textContent='';
+    if(k==='C'){ if(padCampo==='num') padNum=''; else padPin=''; }
+    else if(k==='del'){ if(padCampo==='num') padNum=padNum.slice(0,-1); else padPin=padPin.slice(0,-1); }
+    else { if(padCampo==='num'){ if(padNum.length<8){ padNum+=k; if(padNum.length===8) padCampo='pin'; } }
+           else { if(padPin.length<4) padPin+=k; } }
+    padRender();
+  });
+
+  /* ── Estado del test ── */
+  var INST=null, MED=null, RESP={}, TOTAL=0, NUMERO='', PIN='';
+  var LIKERT=[{v:1,em:'😟',t:'Muy en desacuerdo'},{v:2,em:'🙁',t:'En desacuerdo'},{v:3,em:'🙂',t:'De acuerdo'},{v:4,em:'😀',t:'Muy de acuerdo'}];
+
+  function api(payload){
+    return fetch('/api/evaluacion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      .then(function(r){ return r.json().then(function(j){ return {status:r.status, body:j}; }); });
+  }
+
+  function estado(tit, msg, info){
+    $('estTit').textContent=tit; $('estMsg').textContent=msg;
+    $('estIco').className = 'big-ico info';
+    show('scr-estado');
+  }
+
+  var MOTIVOS = {
+    sin_medicion:   ['No hay una evaluación activa', 'En este momento tu colegio no tiene una evaluación abierta. Inténtalo más tarde.'],
+    ciclo_nulo:     ['Evaluación no disponible', 'Esta evaluación es para estudiantes de 3º básico a 4º medio.'],
+    ciclo_no_incluido: ['Aún no te toca', 'Esta evaluación todavía no incluye tu curso. Consulta con tu colegio.'],
+    sin_instrumento:['Evaluación en preparación', 'Tu colegio aún no ha configurado la evaluación para tu curso.']
+  };
+
+  /* ── Comenzar ── */
+  $('btnComenzar').addEventListener('click', function(){
+    if(!(padNum.length===8 && padPin.length===4)) return;
+    NUMERO=padNum; PIN=padPin;
+    var btn=$('btnComenzar'); btn.disabled=true; btn.textContent='Verificando…';
+    api({tenant:window._EVAL_TID, action:'iniciar', numero:NUMERO, pin:PIN}).then(function(res){
+      btn.textContent='Comenzar';
+      var b=res.body||{};
+      if(res.status===401 || (b.error==='tarjeta_o_pin')){ $('loginErr').textContent='Número o PIN incorrecto. Revísalos e intenta de nuevo.'; padRender(); return; }
+      if(res.status===429){ $('loginErr').textContent='Demasiados intentos. Espera unos minutos.'; return; }
+      if(!b.ok){ $('loginErr').textContent='No pudimos conectar. Intenta nuevamente en unos segundos.'; return; }
+      if(!b.medicion){ return estado.apply(null, MOTIVOS.sin_medicion); }
+      if(b.yaRespondio){ $('estTit').textContent='Ya respondiste'; $('estMsg').textContent='Ya completaste esta evaluación. ¡Gracias por participar! 🙌'; $('estIco').className='big-ico'; $('estIco').innerHTML='<svg viewBox="0 0 24 24" class="check"><path d="M5 13l4 4L19 7"/></svg>'; show('scr-estado'); return; }
+      if(!b.instrumento || b.motivo){ var m=MOTIVOS[b.motivo]||['Evaluación no disponible','Por ahora no puedes responder. Consulta con tu colegio.']; return estado(m[0], m[1]); }
+      // OK → render test
+      INST=b.instrumento; MED=b.medicion; RESP={}; padRender();
+      renderTest(b);
+      show('scr-test');
+    }).catch(function(){ btn.textContent='Comenzar'; btn.disabled=false; $('loginErr').textContent='No pudimos conectar. Revisa tu internet e intenta de nuevo.'; });
+  });
+
+  /* ── Render del test ── */
+  function renderTest(b){
+    $('testTitulo').textContent = b.medicion.nombre || 'Evaluación';
+    $('testSub').textContent = 'Hola'+(b.nombre?(', '+String(b.nombre).split(' ')[0]):'')+'. Responde con sinceridad; no hay respuestas buenas ni malas.';
+    var dims = INST.dimensiones||[], items = INST.items||[];
+    TOTAL = items.length;
+    var byDim = {}; items.forEach(function(it){ (byDim[it.dim]=byDim[it.dim]||[]).push(it); });
+    var html='';
+    dims.forEach(function(d){
+      var list = byDim[d.id]||[];
+      if(!list.length) return;
+      html += '<div class="dim"><div class="dh">'+esc(d.nombre)+'</div></div>';
+      list.forEach(function(it){
+        html += '<div class="q" data-item="'+esc(it.id)+'"><div class="qt">'+esc(it.texto)+'</div><div class="opts">'
+          + LIKERT.map(function(o){ return '<button type="button" class="opt" data-item="'+esc(it.id)+'" data-val="'+o.v+'"><span class="em">'+o.em+'</span><span>'+o.t+'</span></button>'; }).join('')
+          + '</div></div>';
+      });
+    });
+    $('testBody').innerHTML = html;
+    actualizarProgreso();
+  }
+  $('testBody').addEventListener('click', function(e){
+    var b=e.target.closest('.opt'); if(!b) return;
+    var id=b.getAttribute('data-item'), val=parseInt(b.getAttribute('data-val'),10);
+    RESP[id]=val;
+    var cont=b.closest('.opts');
+    Array.prototype.forEach.call(cont.querySelectorAll('.opt'), function(o){ o.classList.toggle('sel', o===b); });
+    actualizarProgreso();
+  });
+  function actualizarProgreso(){
+    var n=Object.keys(RESP).length;
+    $('progFill').style.width = (TOTAL? Math.round(n/TOTAL*100):0)+'%';
+    $('progTxt').textContent = n+' de '+TOTAL+' respondidas';
+    $('btnEnviar').disabled = !(TOTAL>0 && n>=TOTAL);
+  }
+
+  /* ── Enviar ── */
+  $('btnEnviar').addEventListener('click', function(){
+    if($('btnEnviar').disabled) return;
+    var btn=$('btnEnviar'); btn.disabled=true; btn.textContent='Enviando…'; $('testErr').textContent='';
+    api({tenant:window._EVAL_TID, action:'enviar', numero:NUMERO, pin:PIN, medicionId:MED.id, respuestas:RESP}).then(function(res){
+      var b=res.body||{};
+      if(b.ok){ show('scr-gracias'); return; }
+      if(b.error==='ya_respondio'){ $('estTit').textContent='Ya respondiste'; $('estMsg').textContent='Esta evaluación ya tenía tus respuestas. ¡Gracias! 🙌'; $('estIco').className='big-ico'; $('estIco').innerHTML='<svg viewBox="0 0 24 24" class="check"><path d="M5 13l4 4L19 7"/></svg>'; show('scr-estado'); return; }
+      if(b.error==='sin_medicion'||b.error==='medicion_cambiada'){ return estado('La evaluación se cerró','La evaluación ya no está disponible. Gracias de todas formas.'); }
+      btn.disabled=false; btn.textContent='Enviar mis respuestas'; $('testErr').textContent='No pudimos enviar. Intenta otra vez en unos segundos.';
+    }).catch(function(){ btn.disabled=false; btn.textContent='Enviar mis respuestas'; $('testErr').textContent='No pudimos conectar. Revisa tu internet e intenta de nuevo.'; });
+  });
+
+  /* ── Volver ── */
+  function reset(){ padNum=''; padPin=''; padCampo='num'; NUMERO=''; PIN=''; RESP={}; INST=null; MED=null; padRender(); $('loginErr').textContent=''; show('scr-login'); }
+  $('estVolver').addEventListener('click', reset);
+  $('graVolver').addEventListener('click', reset);
+
+  padRender();
+})();
+</script>
+</body>
+</html>

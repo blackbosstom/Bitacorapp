@@ -1039,6 +1039,7 @@ tr:hover td{background:var(--crema);background:color-mix(in srgb,var(--color-pri
     <symbol id="i-derivaciones" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
     <symbol id="i-denuncias" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></symbol>
     <symbol id="i-estadisticas" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></symbol>
+    <symbol id="i-evaluacion" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M8.5 13l2 2 4-4"/></symbol>
     <symbol id="i-ia" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="12" rx="2"/><path d="M12 7V4M9 3h6M8 12h.01M16 12h.01M9 16h6M2 11v3M22 11v3"/></symbol>
     <symbol id="i-colegio" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></symbol>
     <symbol id="i-superadmin" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
@@ -1127,6 +1128,7 @@ tr:hover td{background:var(--crema);background:color-mix(in srgb,var(--color-pri
       <button onclick="showPanel('informes',this)" id="nav-btn-informes" data-label="Asistente ConvivencIA" data-permiso="ver_informes" style="color:rgba(160,220,255,.9)"><span class="nav-icon"><svg><use href="#i-ia"/></svg></span><span class="nav-label">Asistente ConvivencIA</span></button>
       <button id="formacion-nav-btn" onclick="showPanel('formacion',this)" data-label="Formación" data-permiso="ver_formacion" style="display:none;color:rgba(170,205,255,.9)"><span class="nav-icon"><svg><use href="#i-documento"/></svg></span><span class="nav-label">Formación</span></button>
       <button onclick="location.href='/tarjetadeconvivencia'" id="nav-btn-tarjeta" data-label="Tarjeta de Convivencia" style="color:rgba(255,215,150,.95)"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span><span class="nav-label">Tarjeta de Convivencia</span></button>
+      <button onclick="showPanel('evaluacion',this)" id="nav-btn-evaluacion" data-label="Evaluación" style="color:rgba(185,210,255,.95)"><span class="nav-icon"><svg><use href="#i-evaluacion"/></svg></span><span class="nav-label">Evaluación</span></button>
     </div>
     <div class="nav-sep"></div>
     <!-- GRUPO 5: Configuración (solo DIRECTIVO y superiores) -->
@@ -13727,7 +13729,7 @@ function _teardownDocListeners(){
 function showPanel(id,btn){
   try{
     if(typeof _esPlanFree==='function' && _esPlanFree()){
-      var _blocked = {denuncias:1,'aula-segura':1,informes:1,formacion:1,solicitudes:1,test:1,'informes-red':1,anotaciones:1};
+      var _blocked = {denuncias:1,'aula-segura':1,informes:1,formacion:1,solicitudes:1,test:1,'informes-red':1,anotaciones:1,evaluacion:1};
       if(_blocked[id]){ return; }
     }
   }catch(e){}
@@ -13753,6 +13755,7 @@ function showPanel(id,btn){
   if(id==='informes-red'){ if(typeof infrInit==='function'){ infrInit(); infrRenderLista(); infrRenderEditor(); } }
   if(id==='test'){ if(typeof testInit==='function') testInit(); }
   if(id==='formacion'){ if(typeof formacionModInit==='function') formacionModInit(); }
+  if(id==='evaluacion'){ if(typeof evalmInit==='function') evalmInit(); }
   if(id==='aula-segura'){ if(typeof asInit==='function'){ asInit(); asRenderLista(); asUpdateStats(); } }
   /* Al abrir Gestión del Colegio: si es ADMIN o SUPERADMIN, abrir tab Usuarios directamente */
   if(id==='configuracion'){
@@ -14741,6 +14744,7 @@ function abrirHistorialEst(nombre){
   if(!meds.length && !susps.length && !cits.length && !derivs.length && !prots.length && !conds0.length && !dens0.length && !anots.length){
     document.getElementById('modalEstHistContent').innerHTML='<p style="color:var(--gris);text-align:center;padding:1rem">Sin antecedentes registrados.</p>';
     document.getElementById('modalEstHist').classList.add('open');
+    try{ if(typeof _evalMiniResumenInyectar==='function') _evalMiniResumenInyectar('modalEstHistContent', nombre, est.curso||''); }catch(e){}
     _testInyectarEnHistorial(nombre);
     return;
   }
@@ -15018,6 +15022,7 @@ function abrirHistorialEst(nombre){
 
   document.getElementById('modalEstHistContent').innerHTML=html;
   document.getElementById('modalEstHist').classList.add('open');
+  try{ if(typeof _evalMiniResumenInyectar==='function') _evalMiniResumenInyectar('modalEstHistContent', nombre, est.curso||''); }catch(e){}
   _testInyectarEnHistorial(nombre);
 
   (function(){
@@ -29795,6 +29800,15 @@ function compMensajeApoderado(){
 }
 </script>
 
+<!-- ═══════════ PANEL EVALUACIÓN IDPS ═══════════ -->
+<div id="evaluacion" class="panel">
+  <div style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-bottom:.2rem">
+    <h2 style="margin:0"><svg class="btn-ic"><use href="#i-evaluacion"/></svg>Evaluación</h2>
+    <span style="color:#666;font-size:.86rem">Indicadores de Desarrollo Personal y Social (IDPS) · test autoaplicado 3º básico–4º medio</span>
+  </div>
+  <div id="evalm-tabs" style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0 1rem"></div>
+  <div id="evalm-body"><div class="muted" style="padding:1rem">Cargando…</div></div>
+</div>
 
 </main>
 </div><!-- #app-body -->
@@ -32613,6 +32627,565 @@ function toggleExtras(){
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', restore); else restore();
 })();
+</script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   MÓDULO EVALUACIÓN IDPS — datos, instrumento semilla y helpers
+   (Indicadores de Desarrollo Personal y Social; test autoaplicado
+    3º básico–4º medio; acceso público por tarjeta+PIN vía función SA.)
+   ═══════════════════════════════════════════════════════════════════ */
+var EVAL_CICLOS = [
+  {id:'b34', nombre:'3º y 4º básico'},
+  {id:'b56', nombre:'5º y 6º básico'},
+  {id:'b78', nombre:'7º y 8º básico'},
+  {id:'m12', nombre:'Iº y IIº medio'},
+  {id:'m34', nombre:'IIIº y IVº medio'}
+];
+var EVAL_DIMENSIONES = [
+  {id:'autoestima',    nombre:'Autoestima académica y motivación escolar', orden:1},
+  {id:'clima',         nombre:'Clima de convivencia escolar',              orden:2},
+  {id:'participacion', nombre:'Participación y formación ciudadana',        orden:3},
+  {id:'habitos',       nombre:'Hábitos de vida saludable',                 orden:4}
+];
+
+/* Mapeo curso → ciclo IDPS (misma lógica que netlify/functions/evaluacion.js). */
+function _evalCicloDeCurso(curso){
+  var s = String(curso||'').toLowerCase();
+  var esMedia = /medi/.test(s) || /\b(i{1,3}|iv)\b/.test(s);
+  var mRom = s.match(/\b(iv|iii|ii|i)\b/);
+  var mNum = s.match(/(\d+)\s*°?/);
+  var g = null;
+  if(esMedia && mRom) g = {i:1,ii:2,iii:3,iv:4}[mRom[1]];
+  else if(mNum) g = parseInt(mNum[1],10);
+  if(esMedia){ if(g===1||g===2) return 'm12'; if(g===3||g===4) return 'm34'; return null; }
+  if(g>=3 && g<=4) return 'b34';
+  if(g>=5 && g<=6) return 'b56';
+  if(g>=7 && g<=8) return 'b78';
+  return null;
+}
+function _evalNombreCiclo(id){ for(var i=0;i<EVAL_CICLOS.length;i++){ if(EVAL_CICLOS[i].id===id) return EVAL_CICLOS[i].nombre; } return id||'—'; }
+function _evalNombreDim(id){ for(var i=0;i<EVAL_DIMENSIONES.length;i++){ if(EVAL_DIMENSIONES[i].id===id) return EVAL_DIMENSIONES[i].nombre; } return id; }
+
+/* Banco por defecto (editable). Formato compacto [texto, inverso]. 5 ítems x 4 dimensiones
+   por ciclo; lenguaje adaptado a la edad. El colegio puede editarlo en el módulo. */
+var _EVAL_SEED_RAW = {
+  b34: {
+    autoestima:   [["Soy capaz de aprender lo que me enseñan en clases.",0],["Me esfuerzo aunque la tarea sea difícil.",0],["Me gusta aprender cosas nuevas.",0],["Cuando me equivoco, lo vuelvo a intentar.",0],["Creo que no soy bueno para el colegio.",1]],
+    clima:        [["En mi curso nos tratamos bien.",0],["Mi profesor o profesora me trata con respeto.",0],["Me siento seguro en mi colegio.",0],["En mi curso hay peleas seguido.",1],["A veces me da miedo que se rían de mí.",1]],
+    participacion:[["Puedo dar mi opinión en mi curso.",0],["Participo en las actividades del colegio.",0],["En mi curso escuchan lo que digo.",0],["Me gusta ayudar a mis compañeros.",0],["Siento que no me toman en cuenta.",1]],
+    habitos:      [["Duermo bien para venir al colegio.",0],["Como algo saludable en el colegio.",0],["Juego o hago deporte varias veces por semana.",0],["Paso muchas horas frente a la pantalla.",1],["Si me siento mal, sé a quién pedir ayuda.",0]]
+  },
+  b56: {
+    autoestima:   [["Soy capaz de aprender los contenidos de mis clases.",0],["Me esfuerzo aunque la materia sea difícil.",0],["Me gusta aprender cosas nuevas en el colegio.",0],["Cuando me equivoco, lo intento de nuevo.",0],["Creo que no sirve esforzarse en el colegio.",1]],
+    clima:        [["En mi curso nos tratamos con respeto.",0],["Los profesores me tratan con respeto.",0],["Me siento seguro en mi colegio.",0],["En mi colegio hay peleas o insultos seguido.",1],["Me da miedo que se burlen de mí.",1]],
+    participacion:[["Puedo dar mi opinión en las decisiones de mi curso.",0],["Participo en actividades que organiza mi colegio.",0],["En mi curso se respetan las opiniones distintas.",0],["Conozco mis deberes y derechos como estudiante.",0],["Siento que mi opinión no le importa a nadie.",1]],
+    habitos:      [["Duermo lo suficiente para rendir en clases.",0],["Durante la jornada como algo saludable.",0],["Hago actividad física varias veces a la semana.",0],["Paso demasiadas horas frente a pantallas.",1],["Sé a quién pedir ayuda si me siento mal.",0]]
+  },
+  b78: {
+    autoestima:   [["Soy capaz de aprender lo que enseñan en clases.",0],["Me esfuerzo aunque la materia sea difícil.",0],["Me gusta aprender cosas nuevas en el colegio.",0],["Creo que no sirve de nada esforzarse en el colegio.",1],["Me siento capaz de mejorar mis notas.",0]],
+    clima:        [["En mi curso nos tratamos con respeto.",0],["Los profesores me tratan con respeto.",0],["Me siento seguro en mi colegio.",0],["En mi colegio hay peleas o insultos con frecuencia.",1],["Me da miedo que se burlen de mí en el colegio.",1]],
+    participacion:[["Puedo dar mi opinión en las decisiones de mi curso.",0],["Participo en actividades que organiza mi colegio.",0],["Conozco mis derechos y deberes como estudiante.",0],["En mi curso se respetan las opiniones distintas.",0],["Siento que mi opinión no le importa a nadie en el colegio.",1]],
+    habitos:      [["Duermo lo suficiente para rendir en clases.",0],["Durante la jornada como algo saludable.",0],["Hago actividad física varias veces a la semana.",0],["Paso demasiadas horas frente a pantallas.",1],["Sé a quién pedir ayuda si me siento mal emocionalmente.",0]]
+  },
+  m12: {
+    autoestima:   [["Soy capaz de aprender los contenidos de mis asignaturas.",0],["Me esfuerzo por alcanzar mis metas académicas.",0],["Confío en que puedo mejorar mi rendimiento.",0],["Siento que me esfuerce o no, da lo mismo.",1],["Lo que aprendo me sirve para mi futuro.",0]],
+    clima:        [["En mi curso nos tratamos con respeto.",0],["Los profesores me tratan con respeto.",0],["Me siento seguro/a en mi colegio.",0],["En mi colegio hay agresiones o conflictos con frecuencia.",1],["He sentido temor de ser molestado/a en el colegio.",1]],
+    participacion:[["Puedo participar en las decisiones de mi curso.",0],["Participo en actividades o proyectos de mi colegio.",0],["Conozco mis derechos y deberes como estudiante.",0],["En mi colegio se respetan las opiniones diversas.",0],["Siento que mi opinión no influye en nada.",1]],
+    habitos:      [["Duermo lo suficiente para rendir en clases.",0],["Mantengo una alimentación saludable durante la jornada.",0],["Realizo actividad física regularmente.",0],["Paso demasiado tiempo frente a pantallas.",1],["Sé a quién recurrir si necesito apoyo emocional.",0]]
+  },
+  m34: {
+    autoestima:   [["Me siento capaz de enfrentar las exigencias de mis asignaturas.",0],["Me esfuerzo por alcanzar mis metas académicas y personales.",0],["Tengo claridad sobre lo que quiero hacer al terminar el colegio.",0],["Siento que mi esfuerzo no cambia mis resultados.",1],["Lo que aprendo en el colegio aporta a mi proyecto de vida.",0]],
+    clima:        [["En mi curso nos tratamos con respeto.",0],["Los profesores me tratan con respeto.",0],["Me siento seguro/a en mi colegio.",0],["En mi colegio ocurren agresiones o conflictos con frecuencia.",1],["He sentido temor o incomodidad por el trato de otros en el colegio.",1]],
+    participacion:[["Puedo incidir en las decisiones de mi curso o colegio.",0],["Participo en instancias de representación o proyectos estudiantiles.",0],["Conozco mis derechos y deberes como estudiante y ciudadano/a.",0],["En mi colegio se promueve el respeto a la diversidad.",0],["Siento que mi participación no genera ningún cambio.",1]],
+    habitos:      [["Duermo lo suficiente para rendir en mis actividades.",0],["Mantengo hábitos de alimentación saludables.",0],["Realizo actividad física de forma regular.",0],["Dedico demasiado tiempo a las pantallas en desmedro de otras actividades.",1],["Sé a quién recurrir si necesito apoyo para mi bienestar emocional.",0]]
+  }
+};
+function _evalBuildSeed(){
+  var out={};
+  Object.keys(_EVAL_SEED_RAW).forEach(function(cic){
+    var dims=_EVAL_SEED_RAW[cic], items=[], ord=0;
+    EVAL_DIMENSIONES.forEach(function(d){
+      (dims[d.id]||[]).forEach(function(par,i){
+        items.push({id:cic+'_'+d.id+'_'+(i+1), dim:d.id, texto:par[0], inverso:!!par[1], orden:++ord});
+      });
+    });
+    out[cic]={dimensiones:EVAL_DIMENSIONES.map(function(d){return {id:d.id,nombre:d.nombre,orden:d.orden};}), items:items};
+  });
+  return out;
+}
+var EVAL_SEED = _evalBuildSeed();
+
+/* ── Estado + helpers del módulo ── */
+window.EVALM = window.EVALM || { mediciones:[], instrumentos:{}, respuestas:[], tarjetas:[], tab:'resumen', sel:{}, cargado:false };
+function _evalEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function _evalParse(s,f){ try{ return typeof s==='string'?JSON.parse(s):(s==null?f:s); }catch(e){ return f; } }
+function _evalUd(){ try{ return JSON.parse(localStorage.getItem('sgce_user_data')||'{}'); }catch(e){ return {}; } }
+function _evalEsDirectivo(){ try{ return (typeof _evEsAdminDirectivo==='function') ? _evEsAdminDirectivo(_evalUd()) : false; }catch(e){ return false; } }
+function _evalNorm(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase().replace(/\s+/g,' '); }
+function _evalNombresDe(v){
+  var out=[];
+  if(!v) return out;
+  if(typeof v==='string') out.push(v);
+  else if(Array.isArray(v)) v.forEach(function(x){ if(typeof x==='string') out.push(x); else if(x&&x.tutor) out.push(x.tutor); else if(x&&x.nombre) out.push(x.nombre); });
+  return out.map(_evalNorm).filter(Boolean);
+}
+/* Cursos donde el usuario actual es tutor o ayudante (para el scoping de docentes). */
+function _evalMisCursos(){
+  var yo=_evalNorm(_evalUd().nombre); if(!yo) return [];
+  var t=window.currentTenant||{}, tut=t.cursoTutores||{}, ayu=t.cursoAyudantes||{}, cursos={};
+  Object.keys(tut).forEach(function(c){ if(_evalNombresDe(tut[c]).indexOf(yo)>=0) cursos[c]=1; });
+  Object.keys(ayu).forEach(function(c){ if(_evalNombresDe(ayu[c]).indexOf(yo)>=0) cursos[c]=1; });
+  return Object.keys(cursos);
+}
+/* ¿Qué cursos puede ver el usuario? Directivo = todos; docente = los suyos. */
+function _evalCursosVisibles(){
+  if(_evalEsDirectivo()) return null; // null = todos
+  return _evalMisCursos();
+}
+function _evalResp(d){
+  return {
+    _id:d._id, medicionId:d.medicionId, numero:String(d.numero||''), nombre:d.nombre||'', curso:d.curso||'', ciclo:d.ciclo||'',
+    respuestas:_evalParse(d.respuestasJson,{}), detalle:_evalParse(d.detalleJson,[]),
+    dimensiones:_evalParse(d.dimensionesJson,{}), global:Number(d.global||0), ts:Number(d.ts||0)
+  };
+}
+function _evalBody(html){ var b=document.getElementById('evalm-body'); if(b) b.innerHTML=html; }
+
+/* ── Carga de datos ── */
+function _evalCargarDatos(){
+  var db=window._db;
+  if(!db || !window.currentTenantId){ return Promise.resolve(false); }
+  var G=window._fbGetDocs, C=window._fbCollection;
+  return Promise.all([
+    G(C(db, colTenant('evaluacion_mediciones'))),
+    G(C(db, colTenant('evaluacion_instrumentos'))),
+    G(C(db, colTenant('evaluacion_respuestas'))),
+    G(C(db, colTenant('tc_tarjetas')))
+  ]).then(function(r){
+    EVALM.mediciones = r[0].docs.map(function(d){ var o=d.data(); o._id=d.id; o.ciclos=_evalParse(o.ciclosJson,[]); return o; })
+      .sort(function(a,b){ return Number(b.ts||0)-Number(a.ts||0); });
+    EVALM.instrumentos = {};
+    r[1].docs.forEach(function(d){ var data=_evalParse(d.data().dataJson,null); if(data){ data._exists=true; EVALM.instrumentos[d.id]=data; } });
+    EVALM.respuestas = r[2].docs.map(function(d){ var o=d.data(); o._id=d.id; return _evalResp(o); });
+    EVALM.tarjetas = r[3].docs.map(function(d){ var o=d.data(); return {numero:String(o.numero||''), nombre:o.nombre||'', curso:o.curso||''}; });
+    EVALM.cargado=true;
+    return true;
+  }).catch(function(e){ console.warn('[evalm] carga', e); return false; });
+}
+
+/* ── Pestañas + render ── */
+function _evalTabCss(act){
+  var c='var(--color-primario,#2e5e3e)';
+  return 'border:1.5px solid '+(act?c:'#d9d9d9')+';background:'+(act?c:'#fff')+';color:'+(act?'#fff':'#555')+';border-radius:999px;padding:7px 16px;font-size:.88rem;font-weight:700;cursor:pointer;transition:all .15s ease';
+}
+function _evalRenderTabs(){
+  var cont=document.getElementById('evalm-tabs'); if(!cont) return;
+  var tabs=[['resumen','Resumen']];
+  if(_evalEsDirectivo()) tabs=tabs.concat([['mediciones','Mediciones'],['instrumento','Instrumento'],['acceso','Acceso']]);
+  cont.innerHTML = tabs.map(function(t){ return '<button type="button" onclick="evalmTab(\''+t[0]+'\')" style="'+_evalTabCss(EVALM.tab===t[0])+'">'+t[1]+'</button>'; }).join('');
+}
+function evalmTab(t){ EVALM.tab=t; _evalRenderTabs(); _evalRender(); }
+function _evalRender(){
+  if(!EVALM.cargado){ _evalBody('<div class="muted" style="padding:1rem">Cargando…</div>'); return; }
+  var t=EVALM.tab;
+  if(t==='instrumento' && typeof _evalRenderInstrumento==='function') return _evalRenderInstrumento();
+  if(t==='mediciones'  && typeof _evalRenderMediciones==='function')  return _evalRenderMediciones();
+  if(t==='acceso'      && typeof _evalRenderAcceso==='function')      return _evalRenderAcceso();
+  if(t==='resumen'     && typeof _evalRenderResumen==='function')     return _evalRenderResumen();
+  _evalBody('<div class="muted" style="padding:1.2rem">Sección en construcción.</div>');
+}
+
+function evalmInit(){
+  try{ if(typeof _esPlanFree==='function' && _esPlanFree()){ document.getElementById('evalm-tabs').innerHTML=''; _evalBody('<div class="card" style="padding:1.2rem;max-width:520px"><strong>Función del plan pagado.</strong><div class="muted" style="margin-top:.4rem">La Evaluación IDPS está disponible al actualizar tu plan.</div></div>'); return; } }catch(e){}
+  if(!EVALM.tab || (!_evalEsDirectivo() && EVALM.tab!=='resumen')) EVALM.tab='resumen';
+  _evalRenderTabs();
+  _evalBody('<div class="muted" style="padding:1rem">Cargando…</div>');
+  _evalCargarDatos().then(function(){ _evalRender(); });
+}
+window.evalmInit=evalmInit; window.evalmTab=evalmTab;
+
+/* ── Botones (estilo app) ── */
+function _evalBtnPrimCss(){ return 'background:var(--color-primario,#2e5e3e);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer'; }
+function _evalBtnCss(){ return 'background:#fff;color:#444;border:1.5px solid #ccc;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer'; }
+
+/* ── Escritura (setDoc por import dinámico, patrón del repo) ── */
+function _evalSetDoc(path, data){
+  if(window.esSoloLectura && window.esSoloLectura()){ toast('Modo solo lectura (año anterior).'); return Promise.reject(new Error('solo_lectura')); }
+  return import('https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js').then(function(m){ return m.setDoc(m.doc(window._db, path), data, {merge:true}); });
+}
+
+/* ════════ INSTRUMENTO (editor por ciclo) ════════ */
+function _evalInstrLoad(ciclo){
+  EVALM.sel.ciclo=ciclo;
+  var base=EVALM.instrumentos[ciclo]||EVAL_SEED[ciclo];
+  EVALM.sel.inst=JSON.parse(JSON.stringify({dimensiones:base.dimensiones||EVAL_DIMENSIONES, items:base.items||[]}));
+  EVALM.sel.instExiste=!!EVALM.instrumentos[ciclo];
+}
+function _evalInstrRecolectar(){
+  if(!EVALM.sel.inst) return;
+  var body=document.getElementById('evalm-body'); if(!body) return;
+  EVALM.sel.inst.items.forEach(function(it){
+    var inp=body.querySelector('input[data-eid="'+it.id+'"]'); if(inp) it.texto=inp.value;
+    var chk=body.querySelector('input[data-einv="'+it.id+'"]'); if(chk) it.inverso=chk.checked;
+  });
+}
+function _evalMapaCursosHTML(){
+  var cursos={}; EVALM.tarjetas.forEach(function(t){ if(t.curso) cursos[t.curso]=(cursos[t.curso]||0)+1; });
+  var keys=Object.keys(cursos).sort();
+  if(!keys.length) return '<div class="muted" style="margin-top:.9rem;font-size:.84rem">No hay tarjetas emitidas aún; el mapeo curso→ciclo aparecerá cuando existan Tarjetas de Convivencia.</div>';
+  var rows=keys.map(function(c){ var cic=_evalCicloDeCurso(c); return '<tr><td style="padding:3px 10px">'+_evalEsc(c)+'</td><td style="padding:3px 10px;color:#555">'+(cic?_evalEsc(_evalNombreCiclo(cic)):'<span style="color:#b3261e">— fuera de 3º b–4º m —</span>')+'</td><td style="padding:3px 10px;color:#999">'+cursos[c]+'</td></tr>'; }).join('');
+  return '<details style="margin-top:1rem"><summary style="cursor:pointer;font-weight:700;font-size:.9rem">Mapa curso → ciclo ('+keys.length+' cursos)</summary><div style="overflow-x:auto"><table style="margin-top:.5rem;border-collapse:collapse;font-size:.85rem"><tr><th style="text-align:left;padding:3px 10px">Curso</th><th style="text-align:left;padding:3px 10px">Ciclo</th><th style="text-align:left;padding:3px 10px">Tarjetas</th></tr>'+rows+'</table></div></details>';
+}
+function _evalRenderInstrumento(){
+  if(!EVALM.sel.ciclo || !EVALM.sel.inst) _evalInstrLoad(EVALM.sel.ciclo || EVAL_CICLOS[0].id);
+  var ciclo=EVALM.sel.ciclo, inst=EVALM.sel.inst, h='';
+  h+='<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem">'+EVAL_CICLOS.map(function(c){
+    return '<button type="button" onclick="evalmInstrCiclo(\''+c.id+'\')" style="'+_evalTabCss(c.id===ciclo)+'">'+_evalEsc(c.nombre)+'</button>';
+  }).join('')+'</div>';
+  if(!EVALM.sel.instExiste) h+='<div class="muted" style="margin-bottom:.6rem;font-size:.86rem">Este ciclo usa el <strong>instrumento sugerido</strong> por defecto. Edítalo y presiona «Guardar» para personalizarlo.</div>';
+  EVAL_DIMENSIONES.forEach(function(d){
+    var items=inst.items.filter(function(it){return it.dim===d.id;});
+    h+='<div class="card" style="padding:14px 16px;margin:10px 0"><div style="font-weight:800;margin-bottom:.5rem">'+_evalEsc(d.nombre)+'</div>';
+    items.forEach(function(it){
+      h+='<div style="display:flex;gap:.45rem;align-items:center;margin:.35rem 0;flex-wrap:wrap">'
+        +'<input data-eid="'+it.id+'" value="'+_evalEsc(it.texto)+'" placeholder="Enunciado del ítem…" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font-size:.9rem">'
+        +'<label style="font-size:.78rem;white-space:nowrap;display:inline-flex;align-items:center;gap:.25rem" title="Se recodifica al calcular (ítem en negativo)"><input type="checkbox" data-einv="'+it.id+'" '+(it.inverso?'checked':'')+'>inverso</label>'
+        +'<button type="button" onclick="evalmInstrMover(\''+it.id+'\',-1)" style="border:1px solid #ccc;background:#fff;border-radius:7px;padding:4px 8px;cursor:pointer">↑</button>'
+        +'<button type="button" onclick="evalmInstrMover(\''+it.id+'\',1)" style="border:1px solid #ccc;background:#fff;border-radius:7px;padding:4px 8px;cursor:pointer">↓</button>'
+        +'<button type="button" onclick="evalmInstrEliminar(\''+it.id+'\')" style="border:1px solid #e0b4b4;background:#fff5f5;color:#b3261e;border-radius:7px;padding:4px 9px;cursor:pointer">✕</button>'
+        +'</div>';
+    });
+    h+='<button type="button" onclick="evalmInstrAgregar(\''+d.id+'\')" style="margin-top:.45rem;border:1px dashed #bbb;background:#fafafa;border-radius:8px;padding:6px 12px;font-size:.85rem;cursor:pointer">+ Agregar ítem</button>';
+    h+='</div>';
+  });
+  h+='<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin:.6rem 0 1rem"><button type="button" onclick="evalmInstrGuardar()" style="'+_evalBtnPrimCss()+'">Guardar instrumento</button>'
+    +'<button type="button" onclick="evalmInstrReset()" style="'+_evalBtnCss()+'">Restablecer sugerido</button></div>';
+  h+=_evalMapaCursosHTML();
+  _evalBody(h);
+}
+function evalmInstrCiclo(c){ _evalInstrRecolectar(); _evalInstrLoad(c); _evalRenderInstrumento(); }
+function evalmInstrAgregar(dim){ _evalInstrRecolectar(); var id=EVALM.sel.ciclo+'_'+dim+'_'+Date.now().toString(36); EVALM.sel.inst.items.push({id:id,dim:dim,texto:'',inverso:false,orden:EVALM.sel.inst.items.length+1}); _evalRenderInstrumento(); }
+function evalmInstrEliminar(id){ _evalInstrRecolectar(); EVALM.sel.inst.items=EVALM.sel.inst.items.filter(function(it){return it.id!==id;}); _evalRenderInstrumento(); }
+function evalmInstrMover(id,dir){
+  _evalInstrRecolectar();
+  var items=EVALM.sel.inst.items, it=items.find(function(x){return x.id===id;}); if(!it) return;
+  var same=items.filter(function(x){return x.dim===it.dim;}), idx=same.indexOf(it), j=idx+dir;
+  if(j<0||j>=same.length) return;
+  var a=items.indexOf(same[idx]), b=items.indexOf(same[j]), tmp=items[a]; items[a]=items[b]; items[b]=tmp;
+  _evalRenderInstrumento();
+}
+function evalmInstrReset(){ if(!confirm('¿Restablecer el instrumento sugerido para este ciclo? Se perderán los cambios no guardados.')) return; EVALM.sel.inst=JSON.parse(JSON.stringify(EVAL_SEED[EVALM.sel.ciclo])); _evalRenderInstrumento(); }
+function evalmInstrGuardar(){
+  _evalInstrRecolectar();
+  var c=EVALM.sel.ciclo;
+  var items=EVALM.sel.inst.items.filter(function(it){ return String(it.texto||'').trim(); }).map(function(it,i){ return {id:it.id, dim:it.dim, texto:String(it.texto).trim(), inverso:!!it.inverso, orden:i+1}; });
+  if(!items.length){ toast('Agrega al menos un ítem.'); return; }
+  var data={dimensiones:EVAL_DIMENSIONES.map(function(d){return {id:d.id,nombre:d.nombre,orden:d.orden};}), items:items};
+  _evalSetDoc(colTenant('evaluacion_instrumentos')+'/'+c, {ciclo:c, dataJson:JSON.stringify(data), updatedAt:Date.now()})
+    .then(function(){ data._exists=true; EVALM.instrumentos[c]=data; EVALM.sel.instExiste=true; toast('✓ Instrumento guardado.'); })
+    .catch(function(e){ if(e&&e.message!=='solo_lectura') toast('No se pudo guardar el instrumento.'); });
+}
+
+/* ════════ MEDICIONES (crear / abrir / cerrar) ════════ */
+function _evalUpdDoc(sub, data){
+  if(window.esSoloLectura && window.esSoloLectura()){ toast('Modo solo lectura (año anterior).'); return Promise.reject(new Error('solo_lectura')); }
+  return window._fbUpdateDoc(window._fbDoc(window._db, colTenant(sub)), data);
+}
+function _evalRenderMediciones(){
+  var h='';
+  h+='<div class="card" style="padding:16px"><div style="font-weight:800;margin-bottom:.5rem">Nueva medición</div>'
+    +'<input id="evalm-med-nombre" placeholder="Ej: Evaluación Diagnóstica 2026" style="width:100%;max-width:440px;padding:9px 11px;border:1px solid #ccc;border-radius:8px;font-size:.92rem">'
+    +'<div style="display:flex;gap:.8rem;flex-wrap:wrap;margin:.6rem 0">'
+      +'<label style="font-size:.82rem;color:#555">Desde <input type="date" id="evalm-med-desde" style="padding:6px;border:1px solid #ccc;border-radius:7px"></label>'
+      +'<label style="font-size:.82rem;color:#555">Hasta <input type="date" id="evalm-med-hasta" style="padding:6px;border:1px solid #ccc;border-radius:7px"></label>'
+    +'</div>'
+    +'<div style="font-size:.82rem;color:#555;margin-bottom:.3rem">Ciclos incluidos</div><div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem">'
+      +EVAL_CICLOS.map(function(c){ return '<label style="font-size:.84rem;display:inline-flex;align-items:center;gap:.3rem;border:1px solid #ddd;border-radius:8px;padding:5px 9px"><input type="checkbox" data-emciclo="'+c.id+'" checked>'+_evalEsc(c.nombre)+'</label>'; }).join('')
+    +'</div>'
+    +'<button type="button" onclick="evalmMedCrear()" style="'+_evalBtnPrimCss()+'">Crear medición</button>'
+    +'<div class="muted" style="font-size:.8rem;margin-top:.5rem">La medición se crea cerrada. Ábrela cuando quieras que los estudiantes respondan (solo una abierta a la vez).</div></div>';
+  h+='<div style="font-weight:800;margin:1.1rem 0 .4rem">Mediciones</div>';
+  if(!EVALM.mediciones.length){ h+='<div class="muted">Aún no hay mediciones. Crea la primera arriba.</div>'; }
+  else {
+    EVALM.mediciones.forEach(function(m){
+      var n=EVALM.respuestas.filter(function(r){return r.medicionId===m._id;}).length;
+      var abierta=m.estado==='abierta';
+      var badge='<span style="font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:999px;background:'+(abierta?'#e3f6e8;color:#1a7a3a':'#eee;color:#777')+'">'+(abierta?'ABIERTA':'cerrada')+'</span>';
+      var cic=((m.ciclos||[]).map(function(c){return _evalNombreCiclo(c);}).join(', '))||'todos';
+      h+='<div class="card" style="padding:13px 16px;margin:.5rem 0;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">'
+        +'<div style="flex:1;min-width:180px"><div style="font-weight:700">'+_evalEsc(m.nombre||'(sin nombre)')+' '+badge+'</div>'
+        +'<div class="muted" style="font-size:.8rem">'+_evalEsc(cic)+((m.desde||m.hasta)?(' · '+_evalEsc(m.desde||'…')+' → '+_evalEsc(m.hasta||'…')):'')+' · '+n+' respuesta'+(n===1?'':'s')+'</div></div>'
+        +(abierta
+            ? '<button type="button" onclick="evalmMedCerrar(\''+m._id+'\')" style="'+_evalBtnCss()+'">Cerrar</button>'
+            : '<button type="button" onclick="evalmMedAbrir(\''+m._id+'\')" style="'+_evalBtnPrimCss()+'">Abrir</button>')
+        +'</div>';
+    });
+    if(EVALM.mediciones.filter(function(m){return m.estado==='abierta';}).length>1) h+='<div style="color:#b3261e;font-size:.82rem;margin-top:.3rem">Hay más de una medición abierta; los estudiantes verán la más reciente. Deja solo una abierta.</div>';
+  }
+  _evalBody(h);
+}
+function evalmMedCrear(){
+  var body=document.getElementById('evalm-body');
+  var nombre=String((body.querySelector('#evalm-med-nombre')||{}).value||'').trim();
+  if(!nombre){ toast('Ponle un nombre a la medición.'); return; }
+  var desde=(body.querySelector('#evalm-med-desde')||{}).value||'';
+  var hasta=(body.querySelector('#evalm-med-hasta')||{}).value||'';
+  var ciclos=Array.prototype.map.call(body.querySelectorAll('input[data-emciclo]:checked'), function(ch){ return ch.getAttribute('data-emciclo'); });
+  if(!ciclos.length){ toast('Elige al menos un ciclo.'); return; }
+  if(window.esSoloLectura && window.esSoloLectura()){ toast('Modo solo lectura.'); return; }
+  window._fbAddDoc(window._fbCollection(window._db, colTenant('evaluacion_mediciones')), {
+    nombre:nombre, estado:'cerrada', desde:desde, hasta:hasta, ciclosJson:JSON.stringify(ciclos), creadaPor:(_evalUd().nombre||_evalUd().email||''), ts:Date.now()
+  }).then(function(ref){
+    EVALM.mediciones.unshift({_id:ref.id, nombre:nombre, estado:'cerrada', desde:desde, hasta:hasta, ciclos:ciclos, ts:Date.now()});
+    toast('✓ Medición creada.'); _evalRenderMediciones();
+  }).catch(function(){ toast('No se pudo crear la medición.'); });
+}
+function evalmMedCerrar(id){
+  var m=EVALM.mediciones.find(function(x){return x._id===id;}); if(!m) return;
+  _evalUpdDoc('evaluacion_mediciones/'+id,{estado:'cerrada'}).then(function(){ m.estado='cerrada'; toast('Medición cerrada.'); _evalRenderMediciones(); })
+    .catch(function(e){ if(e&&e.message!=='solo_lectura') toast('No se pudo cerrar.'); });
+}
+function evalmMedAbrir(id){
+  var med=EVALM.mediciones.find(function(x){return x._id===id;}); if(!med) return;
+  if(window.esSoloLectura && window.esSoloLectura()){ toast('Modo solo lectura.'); return; }
+  var ciclos=(med.ciclos&&med.ciclos.length)?med.ciclos:EVAL_CICLOS.map(function(c){return c.id;});
+  var chain=Promise.resolve();
+  // 1) sembrar instrumentos faltantes (para que la función los encuentre)
+  ciclos.filter(function(c){ return !EVALM.instrumentos[c]; }).forEach(function(c){
+    chain=chain.then(function(){
+      var data={dimensiones:EVAL_SEED[c].dimensiones, items:EVAL_SEED[c].items};
+      return _evalSetDoc(colTenant('evaluacion_instrumentos')+'/'+c, {ciclo:c, dataJson:JSON.stringify(data), updatedAt:Date.now()}).then(function(){ data._exists=true; EVALM.instrumentos[c]=data; });
+    });
+  });
+  // 2) cerrar otras abiertas
+  EVALM.mediciones.filter(function(x){ return x.estado==='abierta' && x._id!==id; }).forEach(function(x){
+    chain=chain.then(function(){ return _evalUpdDoc('evaluacion_mediciones/'+x._id,{estado:'cerrada'}).then(function(){ x.estado='cerrada'; }); });
+  });
+  // 3) abrir esta
+  chain=chain.then(function(){ return _evalUpdDoc('evaluacion_mediciones/'+id,{estado:'abierta'}).then(function(){ med.estado='abierta'; }); });
+  chain.then(function(){ toast('✓ Medición abierta. Los estudiantes ya pueden responder.'); _evalRenderMediciones(); })
+    .catch(function(e){ if(e&&e.message!=='solo_lectura') toast('No se pudo abrir la medición.'); });
+}
+
+/* ════════ RESÚMENES (institucional / curso / individual) ════════ */
+function _evalAgg(resps){
+  var sums={}, cnt={}, gsum=0, gn=0;
+  resps.forEach(function(r){
+    EVAL_DIMENSIONES.forEach(function(d){
+      var v=(r.dimensiones||{})[d.id];
+      if(typeof v==='number' && !isNaN(v)){ sums[d.id]=(sums[d.id]||0)+v; cnt[d.id]=(cnt[d.id]||0)+1; }
+    });
+    if(typeof r.global==='number' && !isNaN(r.global)){ gsum+=r.global; gn++; }
+  });
+  var porDim={}; EVAL_DIMENSIONES.forEach(function(d){ porDim[d.id]= cnt[d.id]? Math.round(sums[d.id]/cnt[d.id]) : null; });
+  return { porDim:porDim, global: gn?Math.round(gsum/gn):null, n:resps.length };
+}
+function _evalBarra(nombre, score){
+  var s=(typeof score==='number' && !isNaN(score))?score:null;
+  var col = s==null?'#ccc':(s>=70?'#2e9e5b':(s>=40?'#e0a800':'#d9534f'));
+  return '<div style="margin:.5rem 0"><div style="display:flex;justify-content:space-between;font-size:.86rem;margin-bottom:3px"><span>'+_evalEsc(nombre)+'</span><span style="font-weight:800">'+(s==null?'—':s)+'</span></div>'
+    +'<div style="height:12px;border-radius:99px;background:#eee;overflow:hidden"><div style="height:100%;width:'+(s==null?0:s)+'%;background:'+col+';border-radius:99px"></div></div></div>';
+}
+function _evalBarrasDims(agg){ return EVAL_DIMENSIONES.map(function(d){ return _evalBarra(d.nombre, agg.porDim[d.id]); }).join(''); }
+function _evalRespsMed(){ var id=EVALM.sel.medId; return EVALM.respuestas.filter(function(r){return r.medicionId===id;}); }
+function _evalResCont(html){ var c=document.getElementById('evalm-res-cont'); if(c) c.innerHTML=html; }
+function _evalCursosParaVista(R, visibles){
+  var set={};
+  EVALM.tarjetas.forEach(function(t){ if(t.curso) set[t.curso]=1; });
+  R.forEach(function(r){ if(r.curso) set[r.curso]=1; });
+  var list=Object.keys(set);
+  if(visibles){ list=list.filter(function(c){ return visibles.indexOf(c)>=0; }); }
+  return list.sort();
+}
+function _evalRenderResumen(){
+  if(!EVALM.mediciones.length){ _evalBody('<div class="muted" style="padding:1rem">No hay mediciones aún. '+(_evalEsDirectivo()?'Crea una en la pestaña «Mediciones».':'Pide a tu equipo directivo que abra una medición.')+'</div>'); return; }
+  if(!EVALM.sel.medId || !EVALM.mediciones.find(function(m){return m._id===EVALM.sel.medId;})){
+    var ab=EVALM.mediciones.find(function(m){return m.estado==='abierta';});
+    EVALM.sel.medId=(ab||EVALM.mediciones[0])._id;
+  }
+  if(!EVALM.sel.sub) EVALM.sel.sub=_evalEsDirectivo()?'institucional':'curso';
+  if(!_evalEsDirectivo() && EVALM.sel.sub==='institucional') EVALM.sel.sub='curso';
+  var h='<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem"><span class="muted" style="font-size:.84rem">Medición:</span><select id="evalm-res-med" onchange="evalmResMed(this.value)" style="padding:7px 10px;border:1px solid #ccc;border-radius:8px;font-size:.9rem">'
+    +EVALM.mediciones.map(function(m){ return '<option value="'+m._id+'"'+(m._id===EVALM.sel.medId?' selected':'')+'>'+_evalEsc(m.nombre||'(sin nombre)')+(m.estado==='abierta'?' · abierta':'')+'</option>'; }).join('')+'</select>'+_evalPdfBtnHTML()+'</div>';
+  var subs=[]; if(_evalEsDirectivo()) subs.push(['institucional','Institucional']); subs.push(['curso','Por curso']); subs.push(['individual','Individual']);
+  h+='<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.9rem">'+subs.map(function(s){ return '<button type="button" onclick="evalmResSub(\''+s[0]+'\')" style="'+_evalTabCss(EVALM.sel.sub===s[0])+'">'+s[1]+'</button>'; }).join('')+'</div>';
+  h+='<div id="evalm-res-cont"></div>';
+  _evalBody(h);
+  _evalRenderResumenCont();
+}
+function _evalRenderResumenCont(){
+  var s=EVALM.sel.sub;
+  if(s==='institucional' && _evalEsDirectivo()) return _evalResInstitucional();
+  if(s==='individual') return _evalResIndividual();
+  return _evalResCurso();
+}
+function _evalResInstitucional(){
+  var R=_evalRespsMed(), agg=_evalAgg(R), tot=EVALM.tarjetas.length;
+  var h='<div class="card" style="padding:16px"><div style="font-weight:800">Resumen institucional</div>'
+    +'<div class="muted" style="font-size:.85rem;margin-bottom:.6rem">'+agg.n+' respuesta'+(agg.n===1?'':'s')+(tot?(' · '+Math.round(agg.n/tot*100)+'% de '+tot+' estudiantes con tarjeta'):'')+'</div>';
+  if(!agg.n){ h+='<div class="muted">Aún no hay respuestas en esta medición.</div></div>'; _evalResCont(h); return; }
+  h+='<div style="font-size:.9rem;margin:.2rem 0"><strong>Índice global:</strong> '+(agg.global==null?'—':agg.global)+'/100</div>'+_evalBarrasDims(agg)+'</div>';
+  h+='<div class="card" style="padding:16px;margin-top:.7rem"><div style="font-weight:800;margin-bottom:.4rem">Por ciclo</div>';
+  var hayCiclo=false;
+  EVAL_CICLOS.forEach(function(c){ var rc=R.filter(function(r){return r.ciclo===c.id;}); if(!rc.length) return; hayCiclo=true; var a=_evalAgg(rc);
+    h+='<div style="margin:.6rem 0"><div style="font-weight:700;font-size:.9rem">'+_evalEsc(c.nombre)+' <span class="muted" style="font-weight:400">('+a.n+')</span> — global '+(a.global==null?'—':a.global)+'</div>'+_evalBarrasDims(a)+'</div>';
+  });
+  if(!hayCiclo) h+='<div class="muted">—</div>';
+  h+='</div>';
+  _evalResCont(h);
+}
+function _evalResCurso(){
+  var R=_evalRespsMed(), cursos=_evalCursosParaVista(R, _evalCursosVisibles());
+  if(!cursos.length){ _evalResCont('<div class="muted">No hay cursos con datos visibles para ti en esta medición.</div>'); return; }
+  if(!EVALM.sel.curso || cursos.indexOf(EVALM.sel.curso)<0) EVALM.sel.curso=cursos[0];
+  var cur=EVALM.sel.curso, Rc=R.filter(function(r){return r.curso===cur;}), mat=EVALM.tarjetas.filter(function(t){return t.curso===cur;}).length, agg=_evalAgg(Rc);
+  var h='<div style="margin-bottom:.7rem"><select id="evalm-res-curso" onchange="evalmResCurso(this.value)" style="padding:7px 10px;border:1px solid #ccc;border-radius:8px;font-size:.9rem">'
+    +cursos.map(function(c){ return '<option value="'+_evalEsc(c)+'"'+(c===cur?' selected':'')+'>'+_evalEsc(c)+'</option>'; }).join('')+'</select></div>';
+  h+='<div class="card" style="padding:16px"><div style="font-weight:800">'+_evalEsc(cur)+'</div>'
+    +'<div class="muted" style="font-size:.85rem;margin-bottom:.6rem">'+agg.n+' de '+(mat||'—')+' estudiantes respondieron'+(mat?(' ('+Math.round(agg.n/mat*100)+'%)'):'')+'</div>';
+  if(!agg.n) h+='<div class="muted">Sin respuestas en este curso.</div>';
+  else h+='<div style="font-size:.9rem;margin-bottom:.2rem"><strong>Índice global:</strong> '+(agg.global==null?'—':agg.global)+'/100</div>'+_evalBarrasDims(agg);
+  h+='</div>';
+  _evalResCont(h);
+}
+function _evalResIndividual(){
+  var R=_evalRespsMed(), cursos=_evalCursosParaVista(R, _evalCursosVisibles());
+  if(!cursos.length){ _evalResCont('<div class="muted">No hay cursos con datos visibles para ti.</div>'); return; }
+  if(!EVALM.sel.curso || cursos.indexOf(EVALM.sel.curso)<0) EVALM.sel.curso=cursos[0];
+  var cur=EVALM.sel.curso, Rc=R.filter(function(r){return r.curso===cur;}).sort(function(a,b){ return _evalNorm(a.nombre)<_evalNorm(b.nombre)?-1:1; });
+  var h='<div style="margin-bottom:.7rem"><select id="evalm-res-curso" onchange="evalmResCurso(this.value)" style="padding:7px 10px;border:1px solid #ccc;border-radius:8px;font-size:.9rem">'
+    +cursos.map(function(c){ return '<option value="'+_evalEsc(c)+'"'+(c===cur?' selected':'')+'>'+_evalEsc(c)+'</option>'; }).join('')+'</select></div>';
+  if(!Rc.length){ h+='<div class="muted">Nadie de este curso ha respondido aún.</div>'; _evalResCont(h); return; }
+  if(!EVALM.sel.estNum || !Rc.find(function(r){return r.numero===EVALM.sel.estNum;})) EVALM.sel.estNum=Rc[0].numero;
+  h+='<div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:170px;max-width:300px">'
+    +Rc.map(function(r){ var act=r.numero===EVALM.sel.estNum; return '<button type="button" onclick="evalmResEst(\''+r.numero+'\')" style="display:block;width:100%;text-align:left;border:1px solid '+(act?'var(--color-primario,#2e5e3e)':'#e2e2e2')+';background:'+(act?'#f0f6f1':'#fff')+';border-radius:9px;padding:8px 11px;margin:.25rem 0;cursor:pointer;font-size:.88rem;font-weight:'+(act?'700':'500')+'">'+_evalEsc(r.nombre||('N° '+r.numero))+'</button>'; }).join('')
+    +'</div><div style="flex:2;min-width:260px">'+_evalFichaEst(Rc.find(function(x){return x.numero===EVALM.sel.estNum;}))+'</div></div>';
+  _evalResCont(h);
+}
+function _evalFichaEst(r){
+  if(!r) return '';
+  var h='<div class="card" style="padding:16px"><div style="font-weight:800">'+_evalEsc(r.nombre||('N° '+r.numero))+'</div>'
+    +'<div class="muted" style="font-size:.82rem;margin-bottom:.5rem">'+_evalEsc(r.curso)+' · global '+(r.global==null?'—':r.global)+'/100</div>'
+    +EVAL_DIMENSIONES.map(function(d){ return _evalBarra(d.nombre, (r.dimensiones||{})[d.id]); }).join('');
+  h+='<details style="margin-top:.6rem"><summary style="cursor:pointer;font-weight:700;font-size:.88rem">Ver respuestas</summary><div style="margin-top:.4rem">'
+    +((r.detalle||[]).map(function(it){ var lab=['','Muy en desacuerdo','En desacuerdo','De acuerdo','Muy de acuerdo'][it.valor]||'—'; return '<div style="font-size:.84rem;padding:5px 0;border-bottom:1px solid #f0f0f0"><div>'+_evalEsc(it.texto)+'</div><div style="color:var(--color-primario,#2e5e3e);font-weight:700">'+_evalEsc(lab)+'</div></div>'; }).join(''))
+    +'</div></details>';
+  h+='<div class="muted" style="font-size:.76rem;margin-top:.5rem">Información confidencial de uso interno del establecimiento.</div></div>';
+  return h;
+}
+function evalmResMed(id){ EVALM.sel.medId=id; EVALM.sel.curso=null; EVALM.sel.estNum=null; _evalRenderResumenCont(); }
+function evalmResSub(s){ EVALM.sel.sub=s; _evalRenderResumen(); }
+function evalmResCurso(c){ EVALM.sel.curso=c; EVALM.sel.estNum=null; _evalRenderResumenCont(); }
+function evalmResEst(n){ EVALM.sel.estNum=n; _evalRenderResumenCont(); }
+
+/* ════════ ACCESO (URL pública + instrucciones) ════════ */
+function _evalRenderAcceso(){
+  var tid=window.currentTenantId||'tuescuela';
+  var url='https://'+tid+'.bitacorapp.cl/evaluacion';
+  var abierta=EVALM.mediciones.find(function(m){return m.estado==='abierta';});
+  var h='<div class="card" style="padding:18px;max-width:640px">'
+    +'<div style="font-weight:800;margin-bottom:.5rem">Acceso de los estudiantes</div>'
+    +'<p class="muted" style="font-size:.9rem;margin:.2rem 0 .8rem">Proyecta o dicta estos datos en la sala. Los estudiantes ingresan con su Tarjeta de Convivencia.</p>'
+    +'<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.8rem">'
+      +'<input id="evalm-url" readonly value="'+_evalEsc(url)+'" style="flex:1;min-width:220px;padding:10px 12px;border:1px solid #ccc;border-radius:9px;font-size:.95rem;font-weight:700">'
+      +'<button type="button" onclick="evalmCopiarURL()" style="'+_evalBtnPrimCss()+'">Copiar enlace</button></div>'
+    +'<ol style="font-size:.92rem;line-height:1.6;padding-left:1.2rem;color:#444">'
+      +'<li>Entra a <strong>'+_evalEsc(url)+'</strong></li>'
+      +'<li>Escribe tu <strong>N° de Tarjeta de Convivencia</strong> (8 dígitos)</li>'
+      +'<li>Escribe tu <strong>PIN</strong> (por defecto, los primeros 4 números de tu RUT)</li>'
+      +'<li>Responde el test con sinceridad y envía</li></ol>'
+    +'<div class="muted" style="font-size:.84rem;margin-top:.6rem">¿No saben su PIN? En <strong>Tarjeta de Convivencia</strong> puedes imprimir los PINs o restablecerlos al RUT.</div>'
+    +'<div style="font-size:.86rem;margin-top:.5rem;font-weight:700;color:'+(abierta?'#1a7a3a':'#b3261e')+'">'+(abierta?('✓ Medición abierta: «'+_evalEsc(abierta.nombre||'')+'»'):'⚠ No hay ninguna medición abierta. Ábrela en «Mediciones» para que puedan responder.')+'</div>'
+    +'</div>';
+  _evalBody(h);
+}
+function evalmCopiarURL(){
+  var i=document.getElementById('evalm-url'); if(!i) return;
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(i.value).then(function(){ toast('Enlace copiado.'); }, function(){ _evalCopyFallback(i); }); }
+  else _evalCopyFallback(i);
+}
+function _evalCopyFallback(i){ try{ i.select(); document.execCommand('copy'); toast('Enlace copiado.'); }catch(e){ toast('Copia manual: '+i.value); } }
+
+/* ════════ PDF de los resúmenes ════════ */
+function _evalPdfBtnHTML(){ return '<button type="button" onclick="evalmPDF()" style="margin-left:auto;'+_evalBtnCss()+';padding:7px 14px;font-size:.85rem">Descargar PDF</button>'; }
+function evalmPDF(){
+  var med=EVALM.mediciones.find(function(m){return m._id===EVALM.sel.medId;}); if(!med){ toast('Selecciona una medición.'); return; }
+  if(typeof generarPDFDesdeHTML!=='function'){ toast('Generador de PDF no disponible.'); return; }
+  var esc=_evalEsc, R=_evalRespsMed();
+  var nombreCol=(window.currentTenant&&window.currentTenant.nombre)||window.NOMBRE_ESCUELA||'Establecimiento';
+  var fecha=new Date().toLocaleDateString('es-CL');
+  function barrasTabla(agg){
+    return '<table class="dt"><thead><tr><th>Dimensión</th><th>Índice (0–100)</th></tr></thead><tbody>'
+      +EVAL_DIMENSIONES.map(function(d){ var v=agg.porDim?agg.porDim[d.id]:null; return '<tr><td>'+esc(d.nombre)+'</td><td class="num">'+(v==null?'—':v)+'</td></tr>'; }).join('')
+      +'<tr class="tot"><td>Índice global</td><td class="num">'+(agg.global==null?'—':agg.global)+'</td></tr></tbody></table>';
+  }
+  var sub=EVALM.sel.sub, titulo='', bodyInner='';
+  if(sub==='institucional' && _evalEsDirectivo()){
+    var agg=_evalAgg(R), tot=EVALM.tarjetas.length;
+    titulo='Resumen institucional';
+    bodyInner='<p>'+agg.n+' respuestas'+(tot?(' · '+Math.round((agg.n/tot)*100)+'% de '+tot+' con tarjeta'):'')+'</p>'+barrasTabla(agg)+'<h3>Por ciclo</h3>';
+    EVAL_CICLOS.forEach(function(c){ var rc=R.filter(function(r){return r.ciclo===c.id;}); if(!rc.length) return; var a=_evalAgg(rc); bodyInner+='<h4>'+esc(c.nombre)+' ('+a.n+')</h4>'+barrasTabla(a); });
+  } else if(sub==='individual'){
+    var r=R.find(function(x){return x.numero===EVALM.sel.estNum;});
+    if(!r){ toast('Selecciona un estudiante.'); return; }
+    titulo='Ficha individual — '+(r.nombre||('N° '+r.numero));
+    bodyInner='<p>'+esc(r.curso)+'</p>'+barrasTabla({porDim:r.dimensiones,global:r.global})
+      +'<h3>Respuestas</h3><table class="dt"><thead><tr><th>Ítem</th><th>Respuesta</th></tr></thead><tbody>'
+      +((r.detalle||[]).map(function(it){ var lab=['','Muy en desacuerdo','En desacuerdo','De acuerdo','Muy de acuerdo'][it.valor]||'—'; return '<tr><td>'+esc(it.texto)+'</td><td>'+esc(lab)+'</td></tr>'; }).join(''))+'</tbody></table>';
+  } else {
+    var cur=EVALM.sel.curso; if(!cur){ toast('Selecciona un curso.'); return; }
+    var Rc=R.filter(function(x){return x.curso===cur;}), mat=EVALM.tarjetas.filter(function(t){return t.curso===cur;}).length, a=_evalAgg(Rc);
+    titulo='Resumen por curso — '+cur;
+    bodyInner='<p>'+a.n+' de '+(mat||'—')+' respondieron'+(mat?(' ('+Math.round((a.n/mat)*100)+'%)'):'')+'</p>'+barrasTabla(a);
+  }
+  var html='<h1>'+esc(nombreCol)+'</h1><h2>Evaluación IDPS · '+esc(med.nombre||'')+'</h2><p class="meta">'+esc(titulo)+' · '+esc(fecha)+'</p>'+bodyInner
+    +'<p class="foot">Indicadores de Desarrollo Personal y Social · Documento interno confidencial.</p>';
+  var css='h1{font-size:18px;margin:0 0 2px} h2{font-size:14px;color:#2e5e3e;margin:0 0 6px} .meta{color:#666;font-size:11px;margin:0 0 12px} h3{font-size:13px;margin:14px 0 4px} h4{font-size:12px;margin:10px 0 2px} p{font-size:12px} .dt{width:100%;border-collapse:collapse;margin:6px 0 10px} .dt th,.dt td{border:1px solid #ccc;padding:5px 8px;font-size:11px;text-align:left} .dt .num{text-align:right;font-weight:700} .dt .tot td{background:#f3f3f3;font-weight:800} .foot{color:#888;font-size:10px;margin-top:16px}';
+  var fn='evaluacion_idps_'+String(med.nombre||'medicion').replace(/[^a-z0-9]+/gi,'_').toLowerCase()+'_'+new Date().toISOString().slice(0,10)+'.pdf';
+  generarPDFDesdeHTML(html, css, fn, false).then(function(){ toast('✅ PDF descargado'); }).catch(function(e){ console.error(e); toast('❌ Error al generar PDF'); });
+}
+
+/* ════════ Mini-resumen IDPS para Seguimiento / Expediente ════════ */
+function _evalAsegurarDatos(){
+  if(EVALM.cargado) return Promise.resolve(true);
+  if(EVALM._cargando) return EVALM._cargando;
+  EVALM._cargando=_evalCargarDatos().then(function(ok){ EVALM._cargando=null; return ok; });
+  return EVALM._cargando;
+}
+function _evalRespDeEstudiante(nombre, curso){
+  var cn=_evalNorm(curso||'');
+  var cands=EVALM.respuestas.filter(function(r){
+    var okName=(typeof mismoEstudiante==='function')?mismoEstudiante(r.nombre, nombre):(_evalNorm(r.nombre)===_evalNorm(nombre));
+    return okName && (!cn || !r.curso || _evalNorm(r.curso)===cn);
+  });
+  cands.sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+  return cands[0]||null;
+}
+function _evalMiniResumenHTML(r){
+  var med=EVALM.mediciones.find(function(m){return m._id===r.medicionId;});
+  var fecha=r.ts?new Date(r.ts).toLocaleDateString('es-CL'):'';
+  return '<div style="margin-top:1rem;padding-top:.6rem;border-top:2px solid #e3ecf7">'
+    +'<div style="font-weight:700;font-size:.83rem;color:#2a5a9a;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.45rem">&#128203; Evaluación IDPS</div>'
+    +'<div style="font-size:.8rem;color:#666;margin-bottom:.45rem">'+_evalEsc(med?med.nombre:'')+(fecha?(' &middot; '+fecha):'')+' &middot; índice global <strong>'+(r.global==null?'—':r.global)+'/100</strong></div>'
+    +EVAL_DIMENSIONES.map(function(d){ return _evalBarra(d.nombre, (r.dimensiones||{})[d.id]); }).join('')
+    +'</div>';
+}
+/* Inyecta (perezosamente) el mini-resumen IDPS del estudiante al final de un contenedor
+   (el cuadro compartido de Seguimiento y Expediente). Si no respondió, no muestra nada. */
+function _evalMiniResumenInyectar(contId, nombre, curso){
+  try{ if(typeof _esPlanFree==='function' && _esPlanFree()) return; }catch(e){}
+  _evalAsegurarDatos().then(function(){
+    var r=_evalRespDeEstudiante(nombre, curso); if(!r) return;
+    var cont=document.getElementById(contId); if(!cont || cont.querySelector('[data-idps-mini]')) return;
+    var wrap=document.createElement('div'); wrap.setAttribute('data-idps-mini','1'); wrap.innerHTML=_evalMiniResumenHTML(r);
+    cont.appendChild(wrap);
+  }).catch(function(){});
+}
+window._evalMiniResumenInyectar=_evalMiniResumenInyectar;
+
+/* EVALM-FUNCS-ANCHOR (las funciones del módulo se agregan aquí en las próximas tareas) */
+/* ═══════════════ FIN MÓDULO EVALUACIÓN IDPS ═══════════════ */
 </script>
 </body>
 </html>
