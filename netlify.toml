@@ -101,6 +101,23 @@
   to     = "/.netlify/functions/tc-tienda"
   status = 200
 
+# ── Evaluación IDPS (pública): URL limpia + backend ──
+[[redirects]]
+  from   = "/evaluacion"
+  to     = "/evaluacion.html"
+  status = 200
+
+[[redirects]]
+  from   = "/evaluación"
+  to     = "/evaluacion.html"
+  status = 200
+
+[[redirects]]
+  from   = "/api/evaluacion"
+  to     = "/.netlify/functions/evaluacion"
+  status = 200
+  force  = true
+
 # ── /api/cambio-de-ano → function cambio-de-ano.js ─────────
 [[redirects]]
   from   = "/api/cambio-de-ano"
