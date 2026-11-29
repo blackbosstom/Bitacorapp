@@ -629,6 +629,14 @@ textarea { resize: vertical; min-height: 130px; }
       <div class="section-body">
         <label class="field-label" for="relato">Describe: ¿Qué pasó?, ¿Cuándo?, ¿Dónde? y ¿Quiénes participaron? <span class="req">*</span></label>
         <textarea id="relato" name="relato" placeholder="Narra los hechos de forma clara y cronológica. Toda la información es confidencial…"></textarea>
+        <div id="fud-audio-wrap" style="margin-top:12px;border:1px dashed #c9b26a;border-radius:10px;padding:11px 13px;background:#fdfbf2">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <button type="button" id="fud-audio-rec" onclick="fudAudioToggle()" style="display:inline-flex;align-items:center;gap:.4rem;background:#c0392b;color:#fff;border:none;border-radius:9px;padding:9px 16px;font-size:.92rem;font-weight:600;cursor:pointer">🎤 Grabar audio</button>
+            <span id="fud-audio-status" style="font-size:.9rem;color:#555"></span>
+          </div>
+          <div id="fud-audio-preview" style="margin-top:9px;display:none"></div>
+          <div style="font-size:.8rem;color:#8a6d1a;margin-top:7px;line-height:1.45">¿Te cuesta escribir? Puedes <b>contarlo hablando</b> (en vez de, o además de, escribir). Máximo 3 minutos. Tu voz queda en la grabación (puede identificarte) y el audio se elimina a los 7 días.</div>
+        </div>
       </div>
     </div>
 
@@ -789,6 +797,7 @@ textarea { resize: vertical; min-height: 130px; }
 import { initializeApp }                        from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js';
 import { getFirestore, doc, getDoc, collection,
          addDoc, query, where, getDocs }         from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js';
+import { getStorage, ref as _stRef, uploadBytes } from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-storage.js';
 
 const firebaseConfig = window.FIREBASE_CONFIG;
 
@@ -804,6 +813,7 @@ try {
   window._fud_query   = query;
   window._fud_where   = where;
   window._fud_getDocs = getDocs;
+  try{ window._fud_storage = getStorage(app); window._fud_stRef = _stRef; window._fud_upload = uploadBytes; }catch(e){ console.warn('[FUD storage]', e); }
   window._fud_ready   = true;
 } catch(e) {
   console.error('[FUD Firebase]', e);
@@ -971,6 +981,46 @@ if (window._fud_ready !== undefined) cargarTenant();
 /* ════════════════════════════════════════════════════════════════
    GENERADOR DE CÓDIGO ÚNICO
    ════════════════════════════════════════════════════════════════ */
+/* ════════════════════════════════════════════════════════════════
+   AUDIO DE LA DENUNCIA (opción B) — grabar voz, máx 3 min, se sube al enviar
+   ════════════════════════════════════════════════════════════════ */
+var _fudAudioBlob=null, _fudAudioDur=0, _fudRec=null, _fudChunks=[], _fudTimer=null, _fudStart=0;
+var FUD_AUDIO_MAX=180;
+function _fudFmt(s){ s=s||0; var m=Math.floor(s/60), r=s%60; return m+':'+(r<10?'0':'')+r; }
+function _fudAudioStatus(t){ var e=document.getElementById('fud-audio-status'); if(e) e.textContent=t||''; }
+function fudAudioToggle(){
+  if(_fudRec && _fudRec.state==='recording'){ _fudAudioStop(); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ alert('Este navegador no permite grabar audio aquí (requiere HTTPS).'); return; }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    var mime=''; try{ if(window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime='audio/webm;codecs=opus'; }catch(e){}
+    try{ _fudRec = mime ? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream); }catch(e){ alert('No se pudo iniciar la grabación.'); try{stream.getTracks().forEach(function(t){t.stop();});}catch(_){} return; }
+    _fudChunks=[];
+    _fudRec.ondataavailable=function(ev){ if(ev.data && ev.data.size) _fudChunks.push(ev.data); };
+    _fudRec.onstop=function(){
+      try{ stream.getTracks().forEach(function(t){t.stop();}); }catch(e){}
+      if(_fudTimer){ clearInterval(_fudTimer); _fudTimer=null; }
+      _fudAudioDur=Math.round((Date.now()-_fudStart)/1000);
+      _fudAudioBlob=new Blob(_fudChunks,{type:(_fudRec&&_fudRec.mimeType)||'audio/webm'});
+      var b=document.getElementById('fud-audio-rec'); if(b){ b.textContent='🎤 Grabar audio'; b.style.background='#c0392b'; }
+      _fudAudioStatus(''); _fudAudioPreview();
+    };
+    _fudStart=Date.now(); _fudRec.start();
+    var b=document.getElementById('fud-audio-rec'); if(b){ b.textContent='■ Detener'; b.style.background='#7a1f1f'; }
+    _fudTimer=setInterval(function(){ var s=Math.round((Date.now()-_fudStart)/1000); _fudAudioStatus('🔴 Grabando… '+_fudFmt(s)+' / '+_fudFmt(FUD_AUDIO_MAX)); if(s>=FUD_AUDIO_MAX) _fudAudioStop(); }, 250);
+    _fudAudioStatus('🔴 Grabando…');
+  }).catch(function(){ alert('No se pudo usar el micrófono (permiso denegado).'); });
+}
+function _fudAudioStop(){ try{ if(_fudRec && _fudRec.state==='recording') _fudRec.stop(); }catch(e){} }
+function _fudAudioPreview(){
+  var el=document.getElementById('fud-audio-preview'); if(!el) return;
+  if(!_fudAudioBlob){ el.style.display='none'; el.innerHTML=''; return; }
+  var url=URL.createObjectURL(_fudAudioBlob);
+  el.style.display='block';
+  el.innerHTML='<audio controls src="'+url+'" style="width:100%;max-width:320px;vertical-align:middle"></audio> <button type="button" onclick="fudAudioQuitar()" style="background:none;border:1px solid #ccc;border-radius:7px;padding:4px 11px;font-size:.82rem;cursor:pointer;color:#555;margin-left:8px">Quitar</button> <span style="font-size:.82rem;color:#555">('+_fudFmt(_fudAudioDur)+')</span>';
+}
+function fudAudioQuitar(){ _fudAudioBlob=null; _fudAudioDur=0; _fudChunks=[]; _fudAudioPreview(); }
+window.fudAudioToggle=fudAudioToggle; window.fudAudioQuitar=fudAudioQuitar;
+
 function genCode() {
   var now = new Date();
   var yy  = String(now.getFullYear()).slice(-2);
@@ -1071,6 +1121,15 @@ if (fudForm) {
     };
 
     try {
+      // Audio (opción B): subir a denuncias_audio/<tenant>/<codigo>/… (anónimo). Si falla, se envía solo texto.
+      if (_fudAudioBlob && window._fud_storage && window._fud_upload) {
+        try {
+          var _ar = 'denuncias_audio/' + FUD.tenantId + '/' + codigo + '/aud_' + Date.now() + '.webm';
+          await window._fud_upload(window._fud_stRef(window._fud_storage, _ar), _fudAudioBlob, { contentType: (_fudAudioBlob.type || 'audio/webm') });
+          var _as = Date.now();
+          denuncia.audio = { ruta: _ar, tam: _fudAudioBlob.size, dur: _fudAudioDur, subidoTs: _as, expiraTs: _as + 7 * 24 * 3600 * 1000 };
+        } catch (ae) { console.warn('[FUD audio]', ae); }
+      }
       var col = window._fud_col(window._fud_db, FUD.coleccion);
       await window._fud_add(col, denuncia);
 
