@@ -627,7 +627,7 @@ textarea { resize: vertical; min-height: 130px; }
         <h2>Relato de los Hechos</h2>
       </div>
       <div class="section-body">
-        <label class="field-label" for="relato">Describe: ¿Qué pasó?, ¿Cuándo?, ¿Dónde? y ¿Quiénes participaron? <span class="req">*</span></label>
+        <label class="field-label" for="relato">Describe: ¿Qué pasó?, ¿Cuándo?, ¿Dónde? y ¿Quiénes participaron? <span class="req">*</span> <span style="font-weight:400;color:#777;font-size:.85rem">(o graba un audio más abajo)</span></label>
         <textarea id="relato" name="relato" placeholder="Narra los hechos de forma clara y cronológica. Toda la información es confidencial…"></textarea>
         <div id="fud-audio-wrap" style="margin-top:12px;border:1px dashed #c9b26a;border-radius:10px;padding:11px 13px;background:#fdfbf2">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -985,6 +985,7 @@ if (window._fud_ready !== undefined) cargarTenant();
    AUDIO DE LA DENUNCIA (opción B) — grabar voz, máx 3 min, se sube al enviar
    ════════════════════════════════════════════════════════════════ */
 var _fudAudioBlob=null, _fudAudioDur=0, _fudRec=null, _fudChunks=[], _fudTimer=null, _fudStart=0;
+var _fudAudioRuta=null, _fudAudioTam=0, _fudAudioSubidoTs=0, _fudAudioSubiendo=false;
 var FUD_AUDIO_MAX=180;
 function _fudFmt(s){ s=s||0; var m=Math.floor(s/60), r=s%60; return m+':'+(r<10?'0':'')+r; }
 function _fudAudioStatus(t){ var e=document.getElementById('fud-audio-status'); if(e) e.textContent=t||''; }
@@ -1002,7 +1003,7 @@ function fudAudioToggle(){
       _fudAudioDur=Math.round((Date.now()-_fudStart)/1000);
       _fudAudioBlob=new Blob(_fudChunks,{type:(_fudRec&&_fudRec.mimeType)||'audio/webm'});
       var b=document.getElementById('fud-audio-rec'); if(b){ b.textContent='🎤 Grabar audio'; b.style.background='#c0392b'; }
-      _fudAudioStatus(''); _fudAudioPreview();
+      _fudAudioPreview(); _fudAudioSubir();
     };
     _fudStart=Date.now(); _fudRec.start();
     var b=document.getElementById('fud-audio-rec'); if(b){ b.textContent='■ Detener'; b.style.background='#7a1f1f'; }
@@ -1018,7 +1019,34 @@ function _fudAudioPreview(){
   el.style.display='block';
   el.innerHTML='<audio controls src="'+url+'" style="width:100%;max-width:320px;vertical-align:middle"></audio> <button type="button" onclick="fudAudioQuitar()" style="background:none;border:1px solid #ccc;border-radius:7px;padding:4px 11px;font-size:.82rem;cursor:pointer;color:#555;margin-left:8px">Quitar</button> <span style="font-size:.82rem;color:#555">('+_fudFmt(_fudAudioDur)+')</span>';
 }
-function fudAudioQuitar(){ _fudAudioBlob=null; _fudAudioDur=0; _fudChunks=[]; _fudAudioPreview(); }
+// Sube el audio INMEDIATAMENTE tras grabar (no al enviar), para que el usuario pueda
+// escucharlo y decidir si lo manda. Deja la ruta en _fudAudioRuta para adjuntarla al enviar.
+function _fudAudioSubir(){
+  if(!_fudAudioBlob) return;
+  _fudAudioRuta=null; _fudAudioTam=0; _fudAudioSubidoTs=0;
+  if(!window._fud_storage || !window._fud_upload || !window._fud_stRef || !FUD.tenantId){
+    // Aún no está lista la subida: quedará como respaldo al enviar (el blob sigue en memoria).
+    return;
+  }
+  _fudAudioSubiendo=true;
+  _fudAudioStatus('⏳ Subiendo audio…');
+  var blob = _fudAudioBlob;
+  var rnd  = (Date.now().toString(36) + Math.random().toString(36).slice(2,8)).toUpperCase();
+  var ruta = 'denuncias_audio/' + FUD.tenantId + '/' + rnd + '/aud.webm';
+  window._fud_upload(window._fud_stRef(window._fud_storage, ruta), blob, { contentType: (blob.type || 'audio/webm') })
+    .then(function(){
+      _fudAudioSubiendo=false;
+      if(_fudAudioBlob!==blob) return; // se volvió a grabar o se quitó: descartar esta subida
+      _fudAudioRuta=ruta; _fudAudioTam=blob.size; _fudAudioSubidoTs=Date.now();
+      _fudAudioStatus('✓ Audio listo. Escúchalo y envía la denuncia cuando quieras.');
+    })
+    .catch(function(err){
+      _fudAudioSubiendo=false; _fudAudioRuta=null;
+      console.warn('[FUD audio subir]', err);
+      _fudAudioStatus('⚠️ No se pudo subir el audio. Puedes volver a grabar o enviar solo con texto.');
+    });
+}
+function fudAudioQuitar(){ _fudAudioBlob=null; _fudAudioDur=0; _fudChunks=[]; _fudAudioRuta=null; _fudAudioTam=0; _fudAudioSubidoTs=0; _fudAudioSubiendo=false; _fudAudioStatus(''); _fudAudioPreview(); }
 window.fudAudioToggle=fudAudioToggle; window.fudAudioQuitar=fudAudioQuitar;
 
 function genCode() {
@@ -1067,7 +1095,7 @@ if (fudForm) {
 
     if (!anonimato) { alert('⚠️ Indica si tu denuncia es anónima o identificada.'); return; }
     if (!catEl)     { alert('⚠️ Selecciona la categoría de la situación.'); return; }
-    if (!relato)    { alert('⚠️ El relato de los hechos es obligatorio.'); return; }
+    if (!relato && !_fudAudioBlob) { alert('⚠️ Cuenta los hechos: escribe el relato o graba un audio.'); return; }
     if (catEl.value === 'otros') {
       var otrosVal = form.otros_descripcion ? form.otros_descripcion.value.trim() : '';
       if (!otrosVal) { alert('⚠️ Describe el tipo de situación en el campo "Otro".'); return; }
@@ -1121,14 +1149,19 @@ if (fudForm) {
     };
 
     try {
-      // Audio (opción B): subir a denuncias_audio/<tenant>/<codigo>/… (anónimo). Si falla, se envía solo texto.
-      if (_fudAudioBlob && window._fud_storage && window._fud_upload) {
+      // Audio (opción B): ya se subió al terminar de grabar (_fudAudioRuta). Si por algo no
+      // alcanzó a subirse, se intenta aquí como respaldo. Si falla, se envía solo texto.
+      var _ar = _fudAudioRuta, _atam = _fudAudioTam, _as = _fudAudioSubidoTs;
+      if (!_ar && _fudAudioBlob && window._fud_storage && window._fud_upload) {
         try {
-          var _ar = 'denuncias_audio/' + FUD.tenantId + '/' + codigo + '/aud_' + Date.now() + '.webm';
+          _ar = 'denuncias_audio/' + FUD.tenantId + '/' + codigo + '/aud_' + Date.now() + '.webm';
           await window._fud_upload(window._fud_stRef(window._fud_storage, _ar), _fudAudioBlob, { contentType: (_fudAudioBlob.type || 'audio/webm') });
-          var _as = Date.now();
-          denuncia.audio = { ruta: _ar, tam: _fudAudioBlob.size, dur: _fudAudioDur, subidoTs: _as, expiraTs: _as + 7 * 24 * 3600 * 1000 };
-        } catch (ae) { console.warn('[FUD audio]', ae); }
+          _atam = _fudAudioBlob.size; _as = Date.now();
+        } catch (ae) { console.warn('[FUD audio]', ae); _ar = null; }
+      }
+      if (_ar) {
+        if (!_as) _as = Date.now();
+        denuncia.audio = { ruta: _ar, tam: _atam, dur: _fudAudioDur, subidoTs: _as, expiraTs: _as + 7 * 24 * 3600 * 1000 };
       }
       var col = window._fud_col(window._fud_db, FUD.coleccion);
       await window._fud_add(col, denuncia);
