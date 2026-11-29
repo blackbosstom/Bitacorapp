@@ -8143,12 +8143,6 @@ document.addEventListener('DOMContentLoaded', function(){
         <button class="inf-quick-btn" onclick="infEnviarRapidoEstab('tendencias')"><svg class="btn-ic"><use href="#i-seguimiento"/></svg>Tendencias</button>
         <button class="inf-quick-btn" onclick="infEnviarRapidoEstab('recomendaciones')"><svg class="btn-ic"><use href="#i-idea"/></svg>Recomendaciones</button>
       </div>
-      <!-- Input -->
-      <div class="inf-input-area">
-        <input id="inf-input" type="text" placeholder="Consulta libre con Gemini IA, o palabras clave: mediaciones, alertas..."
-          onkeydown="if(event.key==='Enter')infEnviar()">
-        <button onclick="infEnviar()" class="inf-send-btn" title="Enviar"><svg class="btn-ic"><use href="#i-enviar"/></svg></button>
-      </div>
     </div>
 
   </div>
@@ -8831,6 +8825,9 @@ function cargarConfiguracionTenant() {
       }
       window.PROTOCOLO_AVISO_MAP = (datos.protocolosAviso && typeof datos.protocolosAviso === 'object') ? datos.protocolosAviso : {};
       setTimeout(function(){
+        /* Evidencias de nueva mediación: re-render ahora que el tenant/plan ya cargó (muestra u oculta el botón) */
+        if(typeof _evNuevaMedRefrescar==='function' && !window._medBorradorEditId)
+          try{ _evNuevaMedRefrescar(); }catch(e){}
         if(typeof _repoblarSelectsCursosTodosModulos==='function')
           try{ _repoblarSelectsCursosTodosModulos(); }catch(e){}
         if(typeof _repoblarSelectsFuncionariosTodosModulos==='function')
@@ -12814,6 +12811,9 @@ function _evPuedeAdjuntar(){
   try{ if(typeof _esPlanFree==='function' && _esPlanFree()) return false; }catch(e){}
   return !!(window._fbReady && window._db && window.currentTenantId && window.currentTenantId!=='superadmin');
 }
+/* Gate de UI (mostrar el botón / acumular): solo depende del plan, NO de que Firebase esté listo
+   (la subida real revisa la conexión al guardar). Así el botón aparece de inmediato. */
+function _evPuedeAdjuntarUI(){ try{ return !(typeof _esPlanFree==='function' && _esPlanFree()); }catch(e){ return true; } }
 function _evEsAdminDirectivo(ud){ var r=((ud||{}).rol||'').toUpperCase(); return r==='ADMIN'||r==='SUPERADMIN'||r==='DIRECTIVO'||r==='ENCARGADO_CONVIVENCIA'; }
 function _evPuedeBorrar(adj, ud){ ud=ud||_evUd(); return _evEsAdminDirectivo(ud) || !!(adj && adj.subidoPor && adj.subidoPor===ud.uid); }
 function _evEscHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -12904,7 +12904,7 @@ window.evAdjuntar=evAdjuntar; window.evVer=evVer; window.evQuitar=evQuitar; wind
 /* ── Evidencias en MEDIACIÓN NUEVA (aún sin _docId): se acumulan y se suben al guardar ── */
 window._medNuevosAdjuntos = window._medNuevosAdjuntos || [];
 function evNuevaMedPanelHTML(){
-  if(!_evPuedeAdjuntar()) return ''; // Free o sin sesión: sin panel
+  if(!_evPuedeAdjuntarUI()) return ''; // Free: sin panel (el botón aparece de inmediato en planes de pago)
   var pend=window._medNuevosAdjuntos||[];
   var chips=pend.map(function(a,i){
     return '<div class="prot-doc-item" style="margin-top:4px"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span style="flex-shrink:0">'+_evIcoTipo(a.tipo)+'</span><div style="min-width:0"><div class="doc-titulo">'+_evEscHtml(a.nombre)+'</div><div class="doc-meta">'+_evFmtTam(a.tam)+' · se sube al guardar</div></div></div><button type="button" onclick="evNuevaMedQuitar('+i+')" title="Quitar" style="background:none;border:1px solid var(--crema-dark);border-radius:5px;padding:2px 7px;font-size:.75rem;cursor:pointer;color:var(--gris)"><svg class="btn-ic"><use href="#i-x"/></svg></button></div>';
@@ -12912,7 +12912,7 @@ function evNuevaMedPanelHTML(){
   return '<div style="margin-top:8px;border-top:1px dashed var(--crema-dark);padding-top:6px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:.72rem;color:var(--gris);font-weight:600"><svg class="btn-ic"><use href="#i-clip"/></svg>Evidencias:</span><input type="file" id="ev-nueva-med-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="display:none" onchange="evNuevaMedAgregar(this)"><button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:.72rem" onclick="var i=document.getElementById(\'ev-nueva-med-input\'); if(i) i.click();"><svg class="btn-ic"><use href="#i-clip"/></svg>Adjuntar evidencia</button></div>'+(chips?('<div style="margin-top:7px;display:flex;flex-direction:column;gap:5px">'+chips+'</div>'):'<div style="font-size:.7rem;color:var(--gris);margin-top:4px">Adjunta fotos o PDF; se subirán al guardar la mediación.</div>')+'</div>';
 }
 async function evNuevaMedAgregar(inputEl){
-  if(!_evPuedeAdjuntar()){ toast('⚠️ Adjuntar evidencias está disponible en los planes de pago.'); if(inputEl) inputEl.value=''; return; }
+  if(!_evPuedeAdjuntarUI()){ toast('⚠️ Adjuntar evidencias está disponible en los planes de pago.'); if(inputEl) inputEl.value=''; return; }
   var file=inputEl && inputEl.files && inputEl.files[0]; if(!file) return;
   if(EV_CONFIG.tipos.indexOf(file.type)<0){ toast('⚠️ Solo PDF, JPG o PNG.'); inputEl.value=''; return; }
   if(file.size > EV_CONFIG.maxBytes){ toast('⚠️ Máximo 10 MB por archivo.'); inputEl.value=''; return; }
@@ -30650,6 +30650,8 @@ document.addEventListener('DOMContentLoaded', renderUI);
 window.addEventListener('load', renderUI);
 /* Plan Free: iniciar el seguimiento de inactividad (solo si hay sesión Free) */
 document.addEventListener('DOMContentLoaded', _freeIdleInit);
+/* Mostrar de inmediato el panel de evidencias en la nueva mediación (sin esperar a Firebase) */
+document.addEventListener('DOMContentLoaded', function(){ try{ if(typeof _evNuevaMedRefrescar==='function' && !window._medBorradorEditId) _evNuevaMedRefrescar(); }catch(e){} });
 </script>
 
 <!-- ═══════════════════════════════════════════════════════════
