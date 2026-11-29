@@ -1005,7 +1005,7 @@ function fudAudioToggle(){
       var b=document.getElementById('fud-audio-rec'); if(b){ b.textContent='🎤 Grabar audio'; b.style.background='#c0392b'; }
       _fudAudioPreview(); _fudAudioSubir();
     };
-    _fudStart=Date.now(); _fudRec.start();
+    _fudStart=Date.now(); _fudRec.start(1000); // timeslice: entrega datos cada 1s (más robusto en Safari)
     var b=document.getElementById('fud-audio-rec'); if(b){ b.textContent='■ Detener'; b.style.background='#7a1f1f'; }
     _fudTimer=setInterval(function(){ var s=Math.round((Date.now()-_fudStart)/1000); _fudAudioStatus('🔴 Grabando… '+_fudFmt(s)+' / '+_fudFmt(FUD_AUDIO_MAX)); if(s>=FUD_AUDIO_MAX) _fudAudioStop(); }, 250);
     _fudAudioStatus('🔴 Grabando…');
@@ -1014,10 +1014,50 @@ function fudAudioToggle(){
 function _fudAudioStop(){ try{ if(_fudRec && _fudRec.state==='recording') _fudRec.stop(); }catch(e){} }
 function _fudAudioPreview(){
   var el=document.getElementById('fud-audio-preview'); if(!el) return;
-  if(!_fudAudioBlob){ el.style.display='none'; el.innerHTML=''; return; }
-  var url=URL.createObjectURL(_fudAudioBlob);
+  if(el._fudUrl){ try{ URL.revokeObjectURL(el._fudUrl); }catch(e){} el._fudUrl=null; }
+  el.innerHTML='';
+  if(!_fudAudioBlob || !_fudAudioBlob.size){ el.style.display='none'; return; }
   el.style.display='block';
-  el.innerHTML='<audio controls src="'+url+'" style="width:100%;max-width:320px;vertical-align:middle"></audio> <button type="button" onclick="fudAudioQuitar()" style="background:none;border:1px solid #ccc;border-radius:7px;padding:4px 11px;font-size:.82rem;cursor:pointer;color:#555;margin-left:8px">Quitar</button> <span style="font-size:.82rem;color:#555">('+_fudFmt(_fudAudioDur)+')</span>';
+  var url=URL.createObjectURL(_fudAudioBlob); el._fudUrl=url;
+
+  var audio=document.createElement('audio');
+  audio.controls=true; audio.preload='metadata'; audio.src=url;
+  audio.style.cssText='width:100%;max-width:320px;vertical-align:middle';
+  // Arreglo del webm de MediaRecorder: a veces la duración llega como Infinity/NaN y la barra
+  // de reproducción no funciona (Chrome antiguo). Forzamos la lectura de la duración real.
+  audio.addEventListener('loadedmetadata', function(){
+    if(audio.duration===Infinity || isNaN(audio.duration)){
+      audio.currentTime=1e101;
+      audio.addEventListener('timeupdate', function h(){ audio.currentTime=0; audio.removeEventListener('timeupdate',h); });
+    }
+  });
+  // Si el navegador no puede reproducir el formato grabado (p.ej. Safari con webm),
+  // avisamos: igual quedó grabado y se puede descargar.
+  audio.addEventListener('error', function(){
+    if(document.getElementById('fud-audio-noplay')) return;
+    var note=document.createElement('div');
+    note.id='fud-audio-noplay';
+    note.style.cssText='font-size:.82rem;color:#b3541e;margin-top:6px';
+    note.textContent='Tu navegador no puede reproducir este audio aquí, pero quedó grabado correctamente. Puedes descargarlo para escucharlo.';
+    el.appendChild(note);
+  });
+  el.appendChild(audio);
+
+  var info=document.createElement('span');
+  info.style.cssText='font-size:.82rem;color:#555;margin-left:8px';
+  info.textContent='('+_fudFmt(_fudAudioDur)+')';
+  el.appendChild(info);
+
+  var ext=((_fudAudioBlob.type||'').indexOf('mp4')>-1 || (_fudAudioBlob.type||'').indexOf('mpeg')>-1) ? 'm4a' : 'webm';
+  var dl=document.createElement('a');
+  dl.href=url; dl.download='audio-denuncia.'+ext; dl.textContent='Descargar';
+  dl.style.cssText='font-size:.82rem;color:#2c6cb0;margin-left:10px;text-decoration:underline;cursor:pointer';
+  el.appendChild(dl);
+
+  var quitar=document.createElement('button');
+  quitar.type='button'; quitar.textContent='Quitar'; quitar.onclick=fudAudioQuitar;
+  quitar.style.cssText='background:none;border:1px solid #ccc;border-radius:7px;padding:4px 11px;font-size:.82rem;cursor:pointer;color:#555;margin-left:8px';
+  el.appendChild(quitar);
 }
 // Sube el audio INMEDIATAMENTE tras grabar (no al enviar), para que el usuario pueda
 // escucharlo y decidir si lo manda. Deja la ruta en _fudAudioRuta para adjuntarla al enviar.
