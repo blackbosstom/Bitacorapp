@@ -272,7 +272,7 @@ try{
       html += '<div class="dim"><div class="dh">'+esc(d.nombre)+'</div></div>';
       list.forEach(function(it){
         html += '<div class="q" data-item="'+esc(it.id)+'"><div class="qt">'+esc(it.texto)+'</div><div class="opts">'
-          + LIKERT.map(function(o){ return '<button type="button" class="opt" data-item="'+esc(it.id)+'" data-val="'+o.v+'"><span class="em">'+o.em+'</span><span>'+o.t+'</span></button>'; }).join('')
+          + LIKERT.map(function(o,i){ var em = it.inverso ? LIKERT[LIKERT.length-1-i].em : o.em; return '<button type="button" class="opt" data-item="'+esc(it.id)+'" data-val="'+o.v+'"><span class="em">'+em+'</span><span>'+o.t+'</span></button>'; }).join('')
           + '</div></div>';
       });
     });

@@ -1127,8 +1127,8 @@ tr:hover td{background:var(--crema);background:color-mix(in srgb,var(--color-pri
       <button onclick="location.href='/timbres.html'" data-label="Timbres" data-permiso="ver_timbres" style="color:rgba(190,225,180,.95)"><span class="nav-icon"><svg><use href="#i-timbre"/></svg></span><span class="nav-label">Timbres</span></button>
       <button onclick="showPanel('informes',this)" id="nav-btn-informes" data-label="Asistente ConvivencIA" data-permiso="ver_informes" style="color:rgba(160,220,255,.9)"><span class="nav-icon"><svg><use href="#i-ia"/></svg></span><span class="nav-label">Asistente ConvivencIA</span></button>
       <button id="formacion-nav-btn" onclick="showPanel('formacion',this)" data-label="Formación" data-permiso="ver_formacion" style="display:none;color:rgba(170,205,255,.9)"><span class="nav-icon"><svg><use href="#i-documento"/></svg></span><span class="nav-label">Formación</span></button>
-      <button onclick="location.href='/tarjetadeconvivencia'" id="nav-btn-tarjeta" data-label="Tarjeta de Convivencia" style="color:rgba(255,215,150,.95)"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span><span class="nav-label">Tarjeta de Convivencia</span></button>
-      <button onclick="showPanel('evaluacion',this)" id="nav-btn-evaluacion" data-label="Evaluación" style="color:rgba(185,210,255,.95)"><span class="nav-icon"><svg><use href="#i-evaluacion"/></svg></span><span class="nav-label">Evaluación</span></button>
+      <button onclick="location.href='/tarjetadeconvivencia'" id="nav-btn-tarjeta" data-label="Tarjeta de Convivencia" data-permiso="ver_tarjeta" style="color:rgba(255,215,150,.95)"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span><span class="nav-label">Tarjeta de Convivencia</span></button>
+      <button onclick="showPanel('evaluacion',this)" id="nav-btn-evaluacion" data-label="Evaluación" data-permiso="ver_evaluacion" style="color:rgba(185,210,255,.95)"><span class="nav-icon"><svg><use href="#i-evaluacion"/></svg></span><span class="nav-label">Evaluación</span></button>
     </div>
     <div class="nav-sep"></div>
     <!-- GRUPO 5: Configuración (solo DIRECTIVO y superiores) -->
@@ -10952,6 +10952,10 @@ const SA_MODULOS_DEF = [
   {key:'formacion',       label:'Formación',          icon:'🎓'},
   {key:'solicitudes',     label:'Solicitudes',        icon:'📨'},
   {key:'transcripcion',   label:'Transcripción (Groq)', icon:'🎙️'},
+  {key:'evaluacion',      label:'Evaluación (IDPS)',  icon:'📋'},
+  {key:'tarjeta',         label:'Tarjeta de Convivencia', icon:'💳'},
+  {key:'timbres',         label:'Timbres',            icon:'🏷️'},
+  {key:'aula_segura',     label:'Aula Segura',        icon:'🛡️'},
 ];
 
 async function saCambioDeAno(){
@@ -30473,6 +30477,10 @@ function renderUI() {
     'asistencia'       : 'ver_asistencia',
     'suspensiones'     : 'ver_suspension',
     'denuncias'        : 'ver_denuncias',
+    'tarjeta'          : 'ver_tarjeta',
+    'timbres'          : 'ver_timbres',
+    'aula_segura'      : 'ver_aula_segura',
+    'evaluacion'       : 'ver_evaluacion',
     'expedientes'      : 'ver_expediente',
     'condicionalidades': 'ver_condicionalidad',
     'compromisos'      : 'ver_compromisos',
@@ -30535,8 +30543,12 @@ function renderUI() {
   if (esAdmin) {
     document.querySelectorAll('[data-permiso]').forEach(function(el) {
       var permiso = (el.getAttribute('data-permiso') || '').trim();
-      if (permiso === 'ver_configuracion' || permiso === 'ver_estadisticas' || permiso === 'ver_coordinacion' || permiso === 'ver_timbres' || permiso === 'ver_aula_segura') {
-        el.style.display = ''; // siempre visible para Admin (estadísticas, coordinación, timbres y aula segura: por rol, no módulo del tenant)
+      if (permiso === 'ver_evaluacion' || permiso === 'ver_tarjeta' || permiso === 'ver_timbres' || permiso === 'ver_aula_segura') {
+        /* Módulos confirmados por el SuperAdmin: visibles solo si el flag del tenant está activo (también para Admin). */
+        var _mkA = {ver_evaluacion:'evaluacion', ver_tarjeta:'tarjeta', ver_timbres:'timbres', ver_aula_segura:'aula_segura'}[permiso];
+        el.style.display = (modulosInstitucion[_mkA] === true) ? '' : 'none';
+      } else if (permiso === 'ver_configuracion' || permiso === 'ver_estadisticas' || permiso === 'ver_coordinacion') {
+        el.style.display = ''; // siempre visible para Admin (estadísticas y coordinación: por rol, no módulo del tenant)
       } else if (modulosActivosTenant.size === 0) {
         // Si el tenant aún no tiene módulos configurados, mostrar todo
         el.style.display = '';
@@ -30642,18 +30654,21 @@ function renderUI() {
       el.style.display = (_rpCoord.indexOf('ver_coordinacion') !== -1 || _rpCoord.indexOf('*') !== -1) ? '' : 'none';
       return;
     }
-    /* ver_timbres: herramienta transversal (emitir documentos oficiales) — por ROL, no por módulo del tenant */
+    /* ver_timbres: Director/Encargado Y confirmado por el SuperAdmin (modulos.timbres) */
     if (permiso === 'ver_timbres') {
       var _rolesTim = { DIRECTIVO:1, ENCARGADO_CONVIVENCIA:1 };
-      el.style.display = _rolesTim[rolClave] ? '' : 'none';
+      el.style.display = (_rolesTim[rolClave] && modulosInstitucion.timbres === true) ? '' : 'none';
       return;
     }
-    /* ver_aula_segura: módulo confidencial (Ley 21.128) — Director/Directivo/Encargado; activar lo restringe asPuedeActivar() */
+    /* ver_aula_segura: Ley 21.128 — Director/Encargado Y confirmado por el SuperAdmin (modulos.aula_segura) */
     if (permiso === 'ver_aula_segura') {
       var _rolesAS = { DIRECTIVO:1, ENCARGADO_CONVIVENCIA:1 };
-      el.style.display = _rolesAS[rolClave] ? '' : 'none';
+      el.style.display = (_rolesAS[rolClave] && modulosInstitucion.aula_segura === true) ? '' : 'none';
       return;
     }
+    /* ver_evaluacion / ver_tarjeta: confirmados por el SuperAdmin (modulos.<key>); contenido scoping interno */
+    if (permiso === 'ver_evaluacion') { el.style.display = (modulosInstitucion.evaluacion === true) ? '' : 'none'; return; }
+    if (permiso === 'ver_tarjeta')    { el.style.display = (modulosInstitucion.tarjeta === true) ? '' : 'none'; return; }
 
     var enTenant = modulosActivosTenant.has(permiso) || modulosActivosTenant.size === 0;
     var permitido;
