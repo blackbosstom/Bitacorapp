@@ -251,10 +251,11 @@ exports.handler = async (event) => {
       const rid = `${med.id}__${numero}`;
       const rr = await fetch(`${parent}/evaluacion_respuestas/${encodeURIComponent(rid)}`, { headers: authH, signal: AbortSignal.timeout(8000) });
       const yaRespondio = rr.ok;
-      /* No exponer `inverso` al cliente (puntaje server-side). */
+      /* `inverso` se envía solo para ajustar el emoji en el cliente; el puntaje
+         se calcula igual en el servidor (no se confía en el cliente). */
       const pub = {
         dimensiones: inst.dimensiones || [],
-        items: (inst.items || []).map(it => ({ id: it.id, dim: it.dim, texto: it.texto, orden: it.orden })),
+        items: (inst.items || []).map(it => ({ id: it.id, dim: it.dim, texto: it.texto, orden: it.orden, inverso: !!it.inverso })),
       };
       return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ ok: true, nombre, curso, ciclo, medicion: { id: med.id, nombre: med.data.nombre || '' }, yaRespondio, instrumento: pub }) };
     }
