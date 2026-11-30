@@ -32924,6 +32924,7 @@ function _evalRenderMediciones(){
   if(!EVALM.mediciones.length){ h+='<div class="muted">Aún no hay mediciones. Crea la primera arriba.</div>'; }
   else {
     EVALM.mediciones.forEach(function(m){
+      if(EVALM.sel.medEdit===m._id){ h+=_evalMedEditFormHTML(m); return; }
       var n=EVALM.respuestas.filter(function(r){return r.medicionId===m._id;}).length;
       var abierta=m.estado==='abierta';
       var badge='<span style="font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:999px;background:'+(abierta?'#e3f6e8;color:#1a7a3a':'#eee;color:#777')+'">'+(abierta?'ABIERTA':'cerrada')+'</span>';
@@ -32931,6 +32932,7 @@ function _evalRenderMediciones(){
       h+='<div class="card" style="padding:13px 16px;margin:.5rem 0;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">'
         +'<div style="flex:1;min-width:180px"><div style="font-weight:700">'+_evalEsc(m.nombre||'(sin nombre)')+' '+badge+'</div>'
         +'<div class="muted" style="font-size:.8rem">'+_evalEsc(cic)+((m.desde||m.hasta)?(' · '+_evalEsc(m.desde||'…')+' → '+_evalEsc(m.hasta||'…')):'')+' · '+n+' respuesta'+(n===1?'':'s')+'</div></div>'
+        +'<button type="button" onclick="evalmMedEditar(\''+m._id+'\')" style="'+_evalBtnCss()+';padding:7px 12px;font-size:.84rem">✏️ Editar</button>'
         +(abierta
             ? '<button type="button" onclick="evalmMedCerrar(\''+m._id+'\')" style="'+_evalBtnCss()+'">Cerrar</button>'
             : '<button type="button" onclick="evalmMedAbrir(\''+m._id+'\')" style="'+_evalBtnPrimCss()+'">Abrir</button>')
@@ -33086,6 +33088,7 @@ function _evalFichaEst(r){
   h+='<details style="margin-top:.6rem"><summary style="cursor:pointer;font-weight:700;font-size:.88rem">Ver respuestas</summary><div style="margin-top:.4rem">'
     +((r.detalle||[]).map(function(it){ var lab=['','Muy en desacuerdo','En desacuerdo','De acuerdo','Muy de acuerdo'][it.valor]||'—'; return '<div style="font-size:.84rem;padding:5px 0;border-bottom:1px solid #f0f0f0"><div>'+_evalEsc(it.texto)+'</div><div style="color:var(--color-primario,#2e5e3e);font-weight:700">'+_evalEsc(lab)+'</div></div>'; }).join(''))
     +'</div></details>';
+  if(_evalEsDirectivo()) h+='<div style="margin-top:.7rem"><button type="button" onclick="evalmLimpiarResp(\''+r._id+'\')" style="background:#fff5f5;color:#b3261e;border:1px solid #e0b4b4;border-radius:9px;padding:7px 13px;font-size:.84rem;cursor:pointer;font-weight:700">🗑 Limpiar resultados</button></div>';
   h+='<div class="muted" style="font-size:.76rem;margin-top:.5rem">Información confidencial de uso interno del establecimiento.</div></div>';
   return h;
 }
@@ -33198,6 +33201,52 @@ function _evalMiniResumenInyectar(contId, nombre, curso){
   }).catch(function(){});
 }
 window._evalMiniResumenInyectar=_evalMiniResumenInyectar;
+
+/* ════════ Editar medición (periodo/nombre/ciclos) ════════ */
+function _evalMedEditFormHTML(m){
+  return '<div class="card" style="padding:14px 16px;margin:.5rem 0">'
+    +'<div style="font-weight:800;margin-bottom:.4rem">Editar medición</div>'
+    +'<input id="evalm-med-enombre" value="'+_evalEsc(m.nombre||'')+'" style="width:100%;max-width:440px;padding:9px 11px;border:1px solid #ccc;border-radius:8px;font-size:.92rem">'
+    +'<div style="display:flex;gap:.8rem;flex-wrap:wrap;margin:.6rem 0">'
+      +'<label style="font-size:.82rem;color:#555">Desde <input type="date" id="evalm-med-edesde" value="'+_evalEsc(m.desde||'')+'" style="padding:6px;border:1px solid #ccc;border-radius:7px"></label>'
+      +'<label style="font-size:.82rem;color:#555">Hasta <input type="date" id="evalm-med-ehasta" value="'+_evalEsc(m.hasta||'')+'" style="padding:6px;border:1px solid #ccc;border-radius:7px"></label>'
+    +'</div>'
+    +'<div style="font-size:.82rem;color:#555;margin-bottom:.3rem">Ciclos incluidos</div><div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem">'
+      +EVAL_CICLOS.map(function(c){ var ck=(m.ciclos||[]).indexOf(c.id)>=0; return '<label style="font-size:.84rem;display:inline-flex;align-items:center;gap:.3rem;border:1px solid #ddd;border-radius:8px;padding:5px 9px"><input type="checkbox" data-emeciclo="'+c.id+'"'+(ck?' checked':'')+'>'+_evalEsc(c.nombre)+'</label>'; }).join('')
+    +'</div>'
+    +'<div style="display:flex;gap:.6rem;flex-wrap:wrap"><button type="button" onclick="evalmMedEditarGuardar(\''+m._id+'\')" style="'+_evalBtnPrimCss()+'">Guardar cambios</button>'
+    +'<button type="button" onclick="evalmMedEditarCancelar()" style="'+_evalBtnCss()+'">Cancelar</button></div></div>';
+}
+function evalmMedEditar(id){ EVALM.sel.medEdit=id; _evalRenderMediciones(); }
+function evalmMedEditarCancelar(){ EVALM.sel.medEdit=null; _evalRenderMediciones(); }
+function evalmMedEditarGuardar(id){
+  var m=EVALM.mediciones.find(function(x){return x._id===id;}); if(!m) return;
+  var body=document.getElementById('evalm-body');
+  var nombre=String((body.querySelector('#evalm-med-enombre')||{}).value||'').trim();
+  if(!nombre){ toast('Ponle un nombre a la medición.'); return; }
+  var desde=(body.querySelector('#evalm-med-edesde')||{}).value||'';
+  var hasta=(body.querySelector('#evalm-med-ehasta')||{}).value||'';
+  var ciclos=Array.prototype.map.call(body.querySelectorAll('input[data-emeciclo]:checked'), function(ch){ return ch.getAttribute('data-emeciclo'); });
+  if(!ciclos.length){ toast('Elige al menos un ciclo.'); return; }
+  _evalUpdDoc('evaluacion_mediciones/'+id, {nombre:nombre, desde:desde, hasta:hasta, ciclosJson:JSON.stringify(ciclos)}).then(function(){
+    m.nombre=nombre; m.desde=desde; m.hasta=hasta; m.ciclos=ciclos;
+    EVALM.sel.medEdit=null; toast('✓ Medición actualizada.'); _evalRenderMediciones();
+  }).catch(function(e){ if(e&&e.message!=='solo_lectura') toast('No se pudo actualizar la medición.'); });
+}
+
+/* ════════ Limpiar los resultados de un estudiante ════════ */
+function evalmLimpiarResp(id){
+  var r=EVALM.respuestas.find(function(x){return x._id===id;}); if(!r) return;
+  if(!_evalEsDirectivo()){ toast('Solo un directivo puede limpiar resultados.'); return; }
+  if(window.esSoloLectura && window.esSoloLectura()){ toast('Modo solo lectura (año anterior).'); return; }
+  if(!confirm('¿Limpiar la respuesta IDPS de '+(r.nombre||('N° '+r.numero))+'?\n\nEl estudiante podrá volver a responder esta medición. Esta acción no se puede deshacer.')) return;
+  window._fbDeleteDoc(window._fbDoc(window._db, colTenant('evaluacion_respuestas')+'/'+id)).then(function(){
+    EVALM.respuestas=EVALM.respuestas.filter(function(x){return x._id!==id;});
+    EVALM.sel.estNum=null;
+    toast('✓ Resultado limpiado.');
+    if(EVALM.tab==='resumen') _evalRenderResumenCont();
+  }).catch(function(e){ console.warn('[evalm] limpiar', e); toast('No se pudo limpiar el resultado.'); });
+}
 
 /* EVALM-FUNCS-ANCHOR (las funciones del módulo se agregan aquí en las próximas tareas) */
 /* ═══════════════ FIN MÓDULO EVALUACIÓN IDPS ═══════════════ */
