@@ -32792,13 +32792,14 @@ function _evalCargarDatos(){
 /* ── Pestañas + render ── */
 function _evalTabCss(act){
   var c='var(--color-primario,#2e5e3e)';
-  return 'border:1.5px solid '+(act?c:'#d9d9d9')+';background:'+(act?c:'#fff')+';color:'+(act?'#fff':'#555')+';border-radius:999px;padding:7px 16px;font-size:.88rem;font-weight:700;cursor:pointer;transition:all .15s ease';
+  return 'border:1.5px solid '+(act?c:'#dcdce1')+';background:'+(act?c:'#fff')+';color:'+(act?'#fff':'#555')+';border-radius:999px;padding:7px 16px;font-size:.88rem;font-weight:700;cursor:pointer;transition:all .15s ease'+(act?';box-shadow:0 2px 8px color-mix(in srgb,'+c+' 30%,transparent)':'');
 }
 function _evalRenderTabs(){
   var cont=document.getElementById('evalm-tabs'); if(!cont) return;
   var tabs=[['resumen','Resumen']];
   if(_evalEsDirectivo()) tabs=tabs.concat([['mediciones','Mediciones'],['instrumento','Instrumento'],['acceso','Acceso']]);
-  cont.innerHTML = tabs.map(function(t){ return '<button type="button" onclick="evalmTab(\''+t[0]+'\')" style="'+_evalTabCss(EVALM.tab===t[0])+'">'+t[1]+'</button>'; }).join('');
+  cont.innerHTML = tabs.map(function(t){ return '<button type="button" onclick="evalmTab(\''+t[0]+'\')" style="'+_evalTabCss(EVALM.tab===t[0])+'">'+t[1]+'</button>'; }).join('')
+    + '<button type="button" title="Actualizar datos" onclick="evalmRefrescar()" style="margin-left:auto;border:1px solid #dcdce1;background:#fff;color:#777;border-radius:999px;padding:7px 13px;font-size:.9rem;cursor:pointer">&#8635;</button>';
 }
 function evalmTab(t){ EVALM.tab=t; _evalRenderTabs(); _evalRender(); }
 function _evalRender(){
@@ -32815,10 +32816,15 @@ function evalmInit(){
   try{ if(typeof _esPlanFree==='function' && _esPlanFree()){ document.getElementById('evalm-tabs').innerHTML=''; _evalBody('<div class="card" style="padding:1.2rem;max-width:520px"><strong>Función del plan pagado.</strong><div class="muted" style="margin-top:.4rem">La Evaluación IDPS está disponible al actualizar tu plan.</div></div>'); return; } }catch(e){}
   if(!EVALM.tab || (!_evalEsDirectivo() && EVALM.tab!=='resumen')) EVALM.tab='resumen';
   _evalRenderTabs();
-  _evalBody('<div class="muted" style="padding:1rem">Cargando…</div>');
-  _evalCargarDatos().then(function(){ _evalRender(); });
+  if(!EVALM.cargado){ _evalBody('<div class="muted" style="padding:1rem">Cargando…</div>'); }
+  _evalAsegurarDatos().then(function(){ _evalRender(); });
 }
-window.evalmInit=evalmInit; window.evalmTab=evalmTab;
+function evalmRefrescar(){
+  EVALM.cargado=false; EVALM.minCargado=false; EVALM._cargando=null; EVALM._cargandoMin=null;
+  _evalBody('<div class="muted" style="padding:1rem">Actualizando…</div>');
+  _evalAsegurarDatos().then(function(){ _evalRender(); });
+}
+window.evalmInit=evalmInit; window.evalmTab=evalmTab; window.evalmRefrescar=evalmRefrescar;
 
 /* ── Botones (estilo app) ── */
 function _evalBtnPrimCss(){ return 'background:var(--color-primario,#2e5e3e);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer'; }
@@ -33000,9 +33006,9 @@ function _evalAgg(resps){
 }
 function _evalBarra(nombre, score){
   var s=(typeof score==='number' && !isNaN(score))?score:null;
-  var col = s==null?'#ccc':(s>=70?'#2e9e5b':(s>=40?'#e0a800':'#d9534f'));
-  return '<div style="margin:.5rem 0"><div style="display:flex;justify-content:space-between;font-size:.86rem;margin-bottom:3px"><span>'+_evalEsc(nombre)+'</span><span style="font-weight:800">'+(s==null?'—':s)+'</span></div>'
-    +'<div style="height:12px;border-radius:99px;background:#eee;overflow:hidden"><div style="height:100%;width:'+(s==null?0:s)+'%;background:'+col+';border-radius:99px"></div></div></div>';
+  var col = s==null?'#c7c7cc':(s>=70?'#30a46c':(s>=40?'#e2a400':'#e5484d'));
+  return '<div style="margin:.55rem 0"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:.88rem;margin-bottom:4px"><span style="color:#333">'+_evalEsc(nombre)+'</span><span style="font-weight:800;color:'+(s==null?'#999':col)+'">'+(s==null?'—':s)+'</span></div>'
+    +'<div style="height:10px;border-radius:99px;background:#eceef1;overflow:hidden"><div style="height:100%;width:'+(s==null?0:s)+'%;background:'+col+';border-radius:99px;transition:width .4s ease"></div></div></div>';
 }
 function _evalBarrasDims(agg){ return EVAL_DIMENSIONES.map(function(d){ return _evalBarra(d.nombre, agg.porDim[d.id]); }).join(''); }
 function _evalRespsMed(){ var id=EVALM.sel.medId; return EVALM.respuestas.filter(function(r){return r.medicionId===id;}); }
@@ -33183,22 +33189,57 @@ function _evalRespDeEstudiante(nombre, curso){
 function _evalMiniResumenHTML(r){
   var med=EVALM.mediciones.find(function(m){return m._id===r.medicionId;});
   var fecha=r.ts?new Date(r.ts).toLocaleDateString('es-CL'):'';
-  return '<div style="margin-top:1rem;padding-top:.6rem;border-top:2px solid #e3ecf7">'
-    +'<div style="font-weight:700;font-size:.83rem;color:#2a5a9a;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.45rem">&#128203; Evaluación IDPS</div>'
-    +'<div style="font-size:.8rem;color:#666;margin-bottom:.45rem">'+_evalEsc(med?med.nombre:'')+(fecha?(' &middot; '+fecha):'')+' &middot; índice global <strong>'+(r.global==null?'—':r.global)+'/100</strong></div>'
-    +EVAL_DIMENSIONES.map(function(d){ return _evalBarra(d.nombre, (r.dimensiones||{})[d.id]); }).join('')
-    +'</div>';
+  return '<div style="font-weight:800;font-size:.82rem;color:#2a5a9a;letter-spacing:.03em;margin-bottom:.45rem">&#128203; EVALUACIÓN IDPS</div>'
+    +'<div style="font-size:.8rem;color:#666;margin-bottom:.5rem">'+_evalEsc(med?med.nombre:'')+(fecha?(' &middot; '+fecha):'')+' &middot; índice global <strong>'+(r.global==null?'—':r.global)+'/100</strong></div>'
+    +EVAL_DIMENSIONES.map(function(d){ return _evalBarra(d.nombre, (r.dimensiones||{})[d.id]); }).join('');
 }
-/* Inyecta (perezosamente) el mini-resumen IDPS del estudiante al final de un contenedor
-   (el cuadro compartido de Seguimiento y Expediente). Si no respondió, no muestra nada. */
+/* ¿El colegio usa Evaluación (confirmado por SuperAdmin) y no es plan Free? */
+function _evalModuloEvalActivo(){
+  try{
+    if(typeof _esPlanFree==='function' && _esPlanFree()) return false;
+    var m=(window.currentTenant&&window.currentTenant.modulos)||null;
+    if(m) return m.evaluacion===true;
+    var tid=window.currentTenantId||'default';
+    var p=JSON.parse(localStorage.getItem(tid+'_permisos_institucion')||localStorage.getItem('permisos_institucion')||'{}');
+    return p.evaluacion===true;
+  }catch(e){ return false; }
+}
+/* Carga LIGERA para el mini-resumen: solo mediciones + respuestas (sin tarjetas ni
+   instrumentos), cacheada. Reaprovecha la carga completa del módulo si ya ocurrió. */
+function _evalAsegurarMin(){
+  if(EVALM.cargado || EVALM.minCargado) return Promise.resolve(true);
+  if(EVALM._cargandoMin) return EVALM._cargandoMin;
+  var db=window._db; if(!db || !window.currentTenantId) return Promise.resolve(false);
+  var G=window._fbGetDocs, C=window._fbCollection;
+  EVALM._cargandoMin=Promise.all([
+    G(C(db, colTenant('evaluacion_mediciones'))),
+    G(C(db, colTenant('evaluacion_respuestas')))
+  ]).then(function(r){
+    EVALM.mediciones=r[0].docs.map(function(d){ var o=d.data(); o._id=d.id; o.ciclos=_evalParse(o.ciclosJson,[]); return o; }).sort(function(a,b){return Number(b.ts||0)-Number(a.ts||0);});
+    EVALM.respuestas=r[1].docs.map(function(d){ var o=d.data(); o._id=d.id; return _evalResp(o); });
+    EVALM.minCargado=true; EVALM._cargandoMin=null; return true;
+  }).catch(function(e){ EVALM._cargandoMin=null; console.warn('[evalm] min', e); return false; });
+  return EVALM._cargandoMin;
+}
+/* En el cuadro de Seguimiento/Expediente NO carga datos por sí solo: muestra un botón
+   "Ver evaluación IDPS" y recién al pulsarlo hace la carga ligera y lo muestra. */
 function _evalMiniResumenInyectar(contId, nombre, curso){
-  try{ if(typeof _esPlanFree==='function' && _esPlanFree()) return; }catch(e){}
-  _evalAsegurarDatos().then(function(){
-    var r=_evalRespDeEstudiante(nombre, curso); if(!r) return;
-    var cont=document.getElementById(contId); if(!cont || cont.querySelector('[data-idps-mini]')) return;
-    var wrap=document.createElement('div'); wrap.setAttribute('data-idps-mini','1'); wrap.innerHTML=_evalMiniResumenHTML(r);
-    cont.appendChild(wrap);
-  }).catch(function(){});
+  if(!_evalModuloEvalActivo()) return;
+  var cont=document.getElementById(contId); if(!cont || cont.querySelector('[data-idps-mini]')) return;
+  var wrap=document.createElement('div'); wrap.setAttribute('data-idps-mini','1');
+  wrap.style.cssText='margin-top:1rem;padding-top:.7rem;border-top:2px solid #e3ecf7';
+  var btn=document.createElement('button');
+  btn.type='button'; btn.innerHTML='&#128203; Ver evaluación IDPS';
+  btn.style.cssText='background:#eef3fb;color:#2a5a9a;border:1px solid #c7d6ec;border-radius:9px;padding:8px 14px;font-size:.86rem;font-weight:700;cursor:pointer';
+  btn.addEventListener('click', function(){
+    btn.disabled=true; btn.textContent='Cargando…';
+    _evalAsegurarMin().then(function(){
+      var r=_evalRespDeEstudiante(nombre, curso);
+      wrap.innerHTML = r ? _evalMiniResumenHTML(r) : '<div style="font-size:.84rem;color:#888">Este estudiante aún no ha respondido ninguna evaluación IDPS.</div>';
+    });
+  });
+  wrap.appendChild(btn);
+  cont.appendChild(wrap);
 }
 window._evalMiniResumenInyectar=_evalMiniResumenInyectar;
 
