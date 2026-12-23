@@ -118,6 +118,13 @@
   status = 200
   force  = true
 
+# ── Transcripción pagada (diarización): solo interno ──
+[[redirects]]
+  from   = "/api/transcripcion-pagada"
+  to     = "/.netlify/functions/transcripcion-pagada"
+  status = 200
+  force  = true
+
 # ── /api/cambio-de-ano → function cambio-de-ano.js ─────────
 [[redirects]]
   from   = "/api/cambio-de-ano"
