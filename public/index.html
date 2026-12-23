@@ -3161,9 +3161,26 @@ tr:hover td{background:var(--crema);background:color-mix(in srgb,var(--color-pri
         </div>
 
         <div style="margin-bottom:.8rem">
-          <div style="font-weight:600;font-size:.83rem;color:#555;margin-bottom:.3rem">Párrafo 2 · Medida y plazos</div>
-          <textarea id="cfg-plan-susp-medida" style="width:100%;min-height:80px;border:1.5px solid #f0c8a8;border-radius:8px;padding:.6rem .8rem;font-family:'Calibri','Segoe UI',Arial,sans-serif;font-size:.84rem;line-height:1.5;resize:vertical;color:#222"></textarea>
-          <div style="text-align:right;margin-top:.3rem"><button onclick="_setEl('cfg-plan-susp-medida',_PLAN_DEFAULTS.suspensionMedida)" style="background:none;border:1px solid #aaa;color:#666;border-radius:6px;padding:3px 10px;font-size:.75rem;cursor:pointer"><svg class="btn-ic"><use href="#i-refresh"/></svg>Restaurar</button></div>
+          <div style="font-weight:600;font-size:.83rem;color:#555;margin-bottom:.3rem">Párrafo 2 · Medida y fundamento legal — por tipo de suspensión</div>
+          <div style="font-size:.74rem;color:#777;margin-bottom:.5rem">El documento usará el texto del tipo elegido. Los topes de días son sugerencias legales (avisan, no bloquean); ajústalos a tu RICE.</div>
+
+          <div style="margin-bottom:.7rem;border:1px solid #f0d8c8;border-radius:8px;padding:.5rem .6rem">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:.3rem"><span style="font-weight:600;font-size:.8rem;color:#a04010">RICE — Suspensión disciplinaria</span><label style="font-size:.74rem;color:#666;margin-left:auto">Máx. días hábiles <input type="number" id="cfg-susp-max-rice" min="1" style="width:62px;padding:3px 6px;border:1px solid #ccc;border-radius:6px"></label></div>
+            <textarea id="cfg-plan-susp-medida-rice" style="width:100%;min-height:70px;border:1.5px solid #f0c8a8;border-radius:8px;padding:.5rem .7rem;font-family:'Calibri','Segoe UI',Arial,sans-serif;font-size:.83rem;line-height:1.5;resize:vertical;color:#222"></textarea>
+            <div style="text-align:right;margin-top:.25rem"><button onclick="_setEl('cfg-plan-susp-medida-rice',_PLAN_DEFAULTS.suspMedida.rice)" style="background:none;border:1px solid #aaa;color:#666;border-radius:6px;padding:3px 10px;font-size:.75rem;cursor:pointer"><svg class="btn-ic"><use href="#i-refresh"/></svg>Restaurar</button></div>
+          </div>
+
+          <div style="margin-bottom:.7rem;border:1px solid #f0d8c8;border-radius:8px;padding:.5rem .6rem">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:.3rem"><span style="font-weight:600;font-size:.8rem;color:#a04010">Aula Segura — Medida cautelar (Ley 21.128)</span><label style="font-size:.74rem;color:#666;margin-left:auto">Máx. días hábiles <input type="number" id="cfg-susp-max-aula_segura" min="1" style="width:62px;padding:3px 6px;border:1px solid #ccc;border-radius:6px"></label></div>
+            <textarea id="cfg-plan-susp-medida-aula_segura" style="width:100%;min-height:70px;border:1.5px solid #f0c8a8;border-radius:8px;padding:.5rem .7rem;font-family:'Calibri','Segoe UI',Arial,sans-serif;font-size:.83rem;line-height:1.5;resize:vertical;color:#222"></textarea>
+            <div style="text-align:right;margin-top:.25rem"><button onclick="_setEl('cfg-plan-susp-medida-aula_segura',_PLAN_DEFAULTS.suspMedida.aula_segura)" style="background:none;border:1px solid #aaa;color:#666;border-radius:6px;padding:3px 10px;font-size:.75rem;cursor:pointer"><svg class="btn-ic"><use href="#i-refresh"/></svg>Restaurar</button></div>
+          </div>
+
+          <div style="margin-bottom:.2rem;border:1px solid #f0d8c8;border-radius:8px;padding:.5rem .6rem">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:.3rem"><span style="font-weight:600;font-size:.8rem;color:#a04010">Cautelar — Ley de Convivencia (Ley 21.809)</span><label style="font-size:.74rem;color:#666;margin-left:auto">Máx. días hábiles <input type="number" id="cfg-susp-max-cautelar" min="1" style="width:62px;padding:3px 6px;border:1px solid #ccc;border-radius:6px"></label></div>
+            <textarea id="cfg-plan-susp-medida-cautelar" style="width:100%;min-height:70px;border:1.5px solid #f0c8a8;border-radius:8px;padding:.5rem .7rem;font-family:'Calibri','Segoe UI',Arial,sans-serif;font-size:.83rem;line-height:1.5;resize:vertical;color:#222"></textarea>
+            <div style="text-align:right;margin-top:.25rem"><button onclick="_setEl('cfg-plan-susp-medida-cautelar',_PLAN_DEFAULTS.suspMedida.cautelar)" style="background:none;border:1px solid #aaa;color:#666;border-radius:6px;padding:3px 10px;font-size:.75rem;cursor:pointer"><svg class="btn-ic"><use href="#i-refresh"/></svg>Restaurar</button></div>
+          </div>
         </div>
 
         <div>
@@ -5096,7 +5113,14 @@ var _PLAN_DEFAULTS = {
   condicionalidadCierre: 'La condicionalidad se evaluará de acuerdo con las normas del Reglamento de Convivencia Escolar y la Ley 20.536 sobre violencia escolar en todos sus tipos, a finales del presente año escolar, a fin de evaluar el levantamiento de la medida o la cancelación de matrícula para el próximo periodo académico.',
   compromisoAsistencia: 'Yo {{apoderado}}, apoderado del estudiante {{estudiante}}, declaro tomar conocimiento del alto ausentismo de mi estudiante a la escuela. Declaro que esto afecta directamente sus aprendizajes y su desarrollo social. Este alto ausentismo pudiera significar una derivación a entidades externas por una posible vulneración de derechos. Declaro reconocer que el decreto 67 del MINEDUC establece al menos un 85% de asistencia como requisito para ser promovido, independiente de que haya justificativo. Como familia nos comprometemos a:\n- Enviar al estudiante todos los días a clase.\n- Repasar con el estudiante la materia que no ha podido ver durante el año.\n- En caso de ausencia, justificar por escrito a la profesora jefe con certificado médico.\n- Asistir a todas las entrevistas y reuniones convocadas por la escuela.\n- En caso de ausencia prolongada por situaciones de gravedad, comunicarse inmediatamente con el profesor jefe.\n- Crear el hábito en mi estudiante para que se acostumbre a asistir a la escuela.',
   compromisoConvivencia: 'Yo {{apoderado}}, apoderado del estudiante {{estudiante}}, declaro tomar conocimiento de la situación conductual de mi estudiante, quién ha sido derivado al Departamento de Convivencia Escolar debido a reiteradas faltas al reglamento interno de Convivencia Escolar lo que afecta directamente su aprendizaje, como también el de los demás. Me comprometo a reforzar medidas para mejorar la conducta de mi pupilo. La situación está siendo monitoreada constantemente por el Encargado del departamento, lo que podría derivar en medidas formativas y disciplinarias para enmendar la conducta del estudiante durante el período escolar. En caso de persistir la problemática se pudieran tomar otras medidas, acorde a nuestro Reglamento Interno tales como derivaciones a entidades externas, reducción de jornada u otras medidas disciplinarias. Otras de las medidas formativas que podría tomar la escuela podrían ser las siguientes:\n- Colaborar con la recolección de desechos y su limpieza para su posterior reciclaje.\n- Ayudar al orden de la biblioteca CRA.\n- Disertar o presentar acciones para poder reparar daños causados a los demás.\n- Mediaciones y entrevistas con el Encargado de Convivencia Escolar.\n- Colaborar como monitor de pasillo.',
-  compromisoAcademico: 'Yo {{apoderado}}, apoderado del estudiante {{estudiante}}, declaro tomar conocimiento de la situación académica de mi estudiante debido a su bajo rendimiento. Además, declaro conocer que esta situación es un reflejo de un rezago en los aprendizajes que debe adquirir mi estudiante, lo que podría derivar en la repitencia del nivel acorde al decreto n°67 del MINEDUC. Por lo mismo, como familia nos comprometemos a las siguientes acciones de acá primer semestre al cierre del año:\n- Revisar los cuadernos diariamente.\n- En caso de ausencias, conseguir la materia de la asignatura.\n- Repasar los contenidos más descendidos en el hogar.\n- Asistir a entrevistas convocadas por los docentes de la escuela en caso que sea necesario.\n- Trabajar con el estudiante las tareas y trabajos que son enviados al hogar.\n- Revisar diariamente LIRMI y el Whatsapp del curso ya que ahí se encuentran las comunicaciones sobre pruebas y trabajos, así como las notas del estudiante.'
+  compromisoAcademico: 'Yo {{apoderado}}, apoderado del estudiante {{estudiante}}, declaro tomar conocimiento de la situación académica de mi estudiante debido a su bajo rendimiento. Además, declaro conocer que esta situación es un reflejo de un rezago en los aprendizajes que debe adquirir mi estudiante, lo que podría derivar en la repitencia del nivel acorde al decreto n°67 del MINEDUC. Por lo mismo, como familia nos comprometemos a las siguientes acciones de acá primer semestre al cierre del año:\n- Revisar los cuadernos diariamente.\n- En caso de ausencias, conseguir la materia de la asignatura.\n- Repasar los contenidos más descendidos en el hogar.\n- Asistir a entrevistas convocadas por los docentes de la escuela en caso que sea necesario.\n- Trabajar con el estudiante las tareas y trabajos que son enviados al hogar.\n- Revisar diariamente LIRMI y el Whatsapp del curso ya que ahí se encuentran las comunicaciones sobre pruebas y trabajos, así como las notas del estudiante.',
+  // Suspensiones — tipos legales (RICE / Aula Segura / Cautelar): tope de días y párrafo de medida por tipo
+  suspMaxDias: { rice:5, aula_segura:10, cautelar:15 },
+  suspMedida: {
+    rice: 'En atención a los hechos descritos y conforme al Reglamento Interno de Convivencia Escolar (RICE), se aplica al/la estudiante {{estudiante}}, RUN {{run}}, la medida disciplinaria de SUSPENSIÓN DE CLASES por {{dias}} día(s) hábil(es), desde el {{inicio}} hasta el {{regreso}}, con reincorporación el día hábil siguiente. La medida se aplica con pleno respeto al debido proceso y a los recursos que contempla el RICE.',
+    aula_segura: 'Conforme a la Ley N° 21.128 (Aula Segura) y al Reglamento Interno de Convivencia Escolar, atendida la especial gravedad de los hechos, la Dirección dispone como MEDIDA CAUTELAR la suspensión del/la estudiante {{estudiante}}, RUN {{run}}, por {{dias}} día(s) hábil(es) desde el {{inicio}}, mientras se desarrolla el procedimiento. Esta medida no constituye sanción. El procedimiento se resolverá en un máximo de 10 días hábiles desde su notificación; el/la afectado/a podrá pedir reconsideración dentro de 5 días ante la Dirección, que resolverá previa consulta por escrito al Consejo de Profesores. Se resguardará la continuidad pedagógica.',
+    cautelar: 'Conforme a la Ley N° 21.809 sobre Convivencia Escolar y al Reglamento Interno, y por no ser posible resguardar a la(s) persona(s) afectada(s) por otros medios, la Dirección dispone como MEDIDA CAUTELAR la suspensión del/la estudiante {{estudiante}}, RUN {{run}}, por {{dias}} día(s) hábil(es) desde el {{inicio}}, mientras se investigan los hechos. Esta medida no constituye sanción y se adopta respetando el debido proceso (presunción de inocencia, bilateralidad y derecho a descargos). Se asegurará el monitoreo y la continuidad pedagógica del/la estudiante.'
+  }
 };
 
 function cfgPlanillasInicializar() {
@@ -5105,7 +5129,14 @@ function cfgPlanillasInicializar() {
   _setEl('cfg-plan-citacion-resp',   t.planillaCitacionResponsabilidades || _PLAN_DEFAULTS.citacionResponsabilidades);
   _setEl('cfg-plan-citacion-protocolo', t.planillaCitacionProtocolo  || _PLAN_DEFAULTS.citacionProtocolo);
   _setEl('cfg-plan-susp-hechos',     t.planillaSuspensionHechos      || _PLAN_DEFAULTS.suspensionHechos);
-  _setEl('cfg-plan-susp-medida',     t.planillaSuspensionMedida      || _PLAN_DEFAULTS.suspensionMedida);
+  _setEl('cfg-plan-susp-medida-rice',        t.planillaSuspMedida_rice        || _PLAN_DEFAULTS.suspMedida.rice);
+  _setEl('cfg-plan-susp-medida-aula_segura', t.planillaSuspMedida_aula_segura || _PLAN_DEFAULTS.suspMedida.aula_segura);
+  _setEl('cfg-plan-susp-medida-cautelar',    t.planillaSuspMedida_cautelar    || _PLAN_DEFAULTS.suspMedida.cautelar);
+  var _spMx=t.suspMaxDias||{}, _spMxD=_PLAN_DEFAULTS.suspMaxDias||{};
+  var _spSetNum=function(id,v){ var e=document.getElementById(id); if(e) e.value=v; };
+  _spSetNum('cfg-susp-max-rice',        _spMx.rice        || _spMxD.rice || 5);
+  _spSetNum('cfg-susp-max-aula_segura', _spMx.aula_segura || _spMxD.aula_segura || 10);
+  _spSetNum('cfg-susp-max-cautelar',    _spMx.cautelar    || _spMxD.cautelar || 15);
   _setEl('cfg-plan-suspension',      t.planillaSuspension            || _PLAN_DEFAULTS.suspension);
   _setEl('cfg-plan-cond-intro',      t.planillaCondicionalidadIntro  || _PLAN_DEFAULTS.condicionalidadIntro);
   _setEl('cfg-plan-condicionalidad', t.planillaCondicionalidad       || _PLAN_DEFAULTS.condicionalidad);
@@ -5126,7 +5157,10 @@ async function cfgGuardarPlanillas() {
     planillaCitacionResponsabilidades: g('cfg-plan-citacion-resp'),
     planillaCitacionProtocolo:     g('cfg-plan-citacion-protocolo'),
     planillaSuspensionHechos:      g('cfg-plan-susp-hechos'),
-    planillaSuspensionMedida:      g('cfg-plan-susp-medida'),
+    planillaSuspMedida_rice:        g('cfg-plan-susp-medida-rice'),
+    planillaSuspMedida_aula_segura: g('cfg-plan-susp-medida-aula_segura'),
+    planillaSuspMedida_cautelar:    g('cfg-plan-susp-medida-cautelar'),
+    suspMaxDias: { rice: parseInt(g('cfg-susp-max-rice'),10)||5, aula_segura: parseInt(g('cfg-susp-max-aula_segura'),10)||10, cautelar: parseInt(g('cfg-susp-max-cautelar'),10)||15 },
     planillaSuspension:            g('cfg-plan-suspension'),
     planillaCondicionalidadIntro:  g('cfg-plan-cond-intro'),
     planillaCondicionalidad:       g('cfg-plan-condicionalidad'),
@@ -7943,7 +7977,15 @@ document.addEventListener('DOMContentLoaded', function(){
       </div>
 
       <div class="field"><label>RUN del Estudiante</label><input type="text" id="sp_run" readonly style="background:#f0f0f0"></div>
+      <div class="field"><label>Tipo de suspensión</label>
+        <select id="sp_tipo" onchange="spTipoCambio()">
+          <option value="rice">RICE — Suspensión disciplinaria</option>
+          <option value="aula_segura">Aula Segura — Medida cautelar (Ley 21.128)</option>
+          <option value="cautelar">Cautelar — Ley de Convivencia (Ley 21.809)</option>
+        </select>
+      </div>
       <div class="field"><label>D&#237;as de suspensi&#243;n</label><input type="number" id="sp_dias" min="1" max="30" placeholder="Ej: 2" oninput="spActualizarFechas()"></div>
+      <div id="sp_dias_hint" style="font-size:.72rem;color:var(--gris);grid-column:1/-1;margin-top:-6px"></div>
 
       <div class="field"><label>Fecha de inicio (d&#237;a y mes)</label><input type="text" id="sp_inicio" placeholder="Ej: viernes 13 de marzo"></div>
       <div class="field"><label>Fecha de regreso (d&#237;a y mes)</label><input type="text" id="sp_regreso" placeholder="Ej: martes 17 de marzo"></div>
@@ -10952,6 +10994,7 @@ const SA_MODULOS_DEF = [
   {key:'formacion',       label:'Formación',          icon:'🎓'},
   {key:'solicitudes',     label:'Solicitudes',        icon:'📨'},
   {key:'transcripcion',   label:'Transcripción (Groq)', icon:'🎙️'},
+  {key:'transcripcion_pagada', label:'Transcripción con hablantes', icon:'🗣️'},
   {key:'evaluacion',      label:'Evaluación (IDPS)',  icon:'📋'},
   {key:'tarjeta',         label:'Tarjeta de Convivencia', icon:'💳'},
   {key:'timbres',         label:'Timbres',            icon:'🏷️'},
@@ -11003,6 +11046,11 @@ function sasCargarModulos() {
       <input type="checkbox" id="sa-mod-${m.key}" ${modulos[m.key]?'checked':''}>
       <span class="mod-icon">${m.icon}</span>${m.label}
     </label>`).join('');
+  // Campo de saldo: minutos/mes de la transcripción con hablantes (nivel pagado)
+  var tpMin = ((c && c.transcripcionPagada) ? c.transcripcionPagada.minutosMes : 0) || 0;
+  var tpWrap = document.getElementById('sa-tp-wrap');
+  if(!tpWrap){ tpWrap=document.createElement('div'); tpWrap.id='sa-tp-wrap'; tpWrap.style.cssText='margin-top:12px;padding-top:10px;border-top:1px solid #eee;font-size:.85rem'; grid.parentNode.insertBefore(tpWrap, grid.nextSibling); }
+  tpWrap.innerHTML='🗣️ <strong>Transcripción con hablantes</strong> — minutos por mes: <input type="number" id="sa-tp-minutos" min="0" step="30" value="'+tpMin+'" style="width:100px;padding:5px 8px;border:1px solid #ccc;border-radius:7px;margin-left:6px"> <span style="color:#888">(0 = sin cupo; además debe estar activado el módulo «Transcripción con hablantes» arriba)</span>';
   if(form) form.style.display='';
   if(btn)  btn.style.display='';
 }
@@ -11020,10 +11068,12 @@ async function sasGuardarModulos() {
   SA_MODULOS_DEF.forEach(m => {
     const el=document.getElementById('sa-mod-'+m.key); if(el) modulos[m.key]=el.checked;
   });
+  var _tpMinEl=document.getElementById('sa-tp-minutos');
+  var _tpMin=_tpMinEl?(parseInt(_tpMinEl.value,10)||0):0;
   const btn=document.getElementById('sa-mod-guardar-btn');
   if(btn){btn.textContent='Guardando...';btn.disabled=true;}
   try {
-    await window._fbUpdateDoc(window._fbDoc(window._db,'tenants',tenantId),{modulos,updatedAt:Date.now()});
+    await window._fbUpdateDoc(window._fbDoc(window._db,'tenants',tenantId),{modulos,transcripcionPagada:{minutosMes:_tpMin,maxMin:60},updatedAt:Date.now()});
     if(btn){btn.textContent='✅ Guardado';setTimeout(()=>{btn.textContent='💾 Guardar módulos';btn.disabled=false;},1500);}
   } catch(e) {
     if(btn){btn.textContent='❌ Error';btn.disabled=false;}
@@ -18343,6 +18393,27 @@ function _spFirmasHTML(s){
   return '<div style="display:flex;flex-wrap:wrap;justify-content:space-around;align-items:flex-end;gap:1.6rem 0.5rem;margin-top:1rem">'+cols+'</div>';
 }
 
+var SP_TIPOS = [
+  { id:'rice',        nombre:'RICE — Suspensión disciplinaria', ley:'Reglamento Interno (RICE)',        asunto:'SUSPENSIÓN DE ESTUDIANTE POR FALTAS AL RICE' },
+  { id:'aula_segura', nombre:'Aula Segura — Medida cautelar',    ley:'Ley N° 21.128 (Aula Segura)',       asunto:'MEDIDA CAUTELAR DE SUSPENSIÓN — LEY N° 21.128 (AULA SEGURA)' },
+  { id:'cautelar',    nombre:'Cautelar — Ley de Convivencia',    ley:'Ley N° 21.809 (Convivencia Escolar)', asunto:'MEDIDA CAUTELAR DE SUSPENSIÓN — LEY N° 21.809 (CONVIVENCIA ESCOLAR)' }
+];
+function _spTipoDef(id){ for(var i=0;i<SP_TIPOS.length;i++){ if(SP_TIPOS[i].id===id) return SP_TIPOS[i]; } return SP_TIPOS[0]; }
+function _spTipoNorm(id){ return (id==='aula_segura'||id==='cautelar')?id:'rice'; }
+function _spMaxDias(tipo){
+  tipo=_spTipoNorm(tipo);
+  var m=(window.currentTenant&&window.currentTenant.suspMaxDias)||{};
+  var v=Number(m[tipo]); if(v>0) return v;
+  return (_PLAN_DEFAULTS.suspMaxDias||{})[tipo] || 5;
+}
+function _spMedidaTexto(tipo){
+  tipo=_spTipoNorm(tipo);
+  var campo='planillaSuspMedida_'+tipo;
+  var t=(window.currentTenant&&window.currentTenant[campo]);
+  return (t && String(t).trim()) ? t : (_PLAN_DEFAULTS.suspMedida||{})[tipo];
+}
+function _spAsunto(tipo){ return _spTipoDef(_spTipoNorm(tipo)).asunto; }
+
 function spInicializar(){
   // Cursos desde la base de datos (helper centralizado repuebla sp_curso)
   _repoblarSelectsCursosTodosModulos();
@@ -18352,6 +18423,11 @@ function spInicializar(){
   const numEl=document.getElementById('sp_numero');
   if(numEl&&!numEl.value) numEl.value=suspensiones.length+1;
   if(!_spEditId){ _spFirmantesNuevos=[]; spRenderFirmantesForm(); }
+  if(window._spTipoPreset && !_spEditId){
+    var _tpEl=document.getElementById('sp_tipo');
+    if(_tpEl){ _tpEl.value=window._spTipoPreset; if(typeof spTipoCambio==='function') spTipoCambio(); }
+    window._spTipoPreset=null;
+  }
 }
 
 function spFiltrarCurso(){
@@ -18370,6 +18446,13 @@ function spAutoFill(){
   if(opt&&opt.dataset.run) document.getElementById('sp_run').value=opt.dataset.run;
 }
 
+function spTipoCambio(){
+  var tipo=(document.getElementById('sp_tipo')||{}).value||'rice';
+  var max=_spMaxDias(tipo), def=_spTipoDef(tipo);
+  var di=document.getElementById('sp_dias'); if(di) di.max=max;
+  if(typeof spActualizarFechas==='function') spActualizarFechas();
+}
+
 function spActualizarFechas(){
   const dias=parseInt(document.getElementById('sp_dias').value)||0;
   if(dias>0){
@@ -18386,6 +18469,12 @@ function spActualizarFechas(){
       document.getElementById('sp_regreso').value=dN[dR.getDay()]+' '+dR.getDate()+' de '+mN[dR.getMonth()];
     }
   }
+  var _tp=(document.getElementById('sp_tipo')||{}).value||'rice';
+  var _max=_spMaxDias(_tp), _def=_spTipoDef(_tp), _h=document.getElementById('sp_dias_hint');
+  if(_h){
+    if(dias>_max){ _h.innerHTML='⚠️ Supera el máximo sugerido de '+_max+' días hábiles para este tipo ('+_def.ley+').'; _h.style.color='#c0392b'; }
+    else { _h.textContent='Máximo legal sugerido: '+_max+' días hábiles — '+_def.ley+'.'; _h.style.color='var(--gris)'; }
+  }
 }
 
 function spGuardar(estado){
@@ -18400,6 +18489,7 @@ function spGuardar(estado){
     numero:document.getElementById('sp_numero').value,
     fecha,curso:document.getElementById('sp_curso').value,
     estudiante:est,run:document.getElementById('sp_run').value,
+    tipo:(document.getElementById('sp_tipo')||{}).value||'rice',
     dias:document.getElementById('sp_dias').value,
     inicio:document.getElementById('sp_inicio').value,
     regreso:document.getElementById('sp_regreso').value,
@@ -18446,6 +18536,8 @@ function spEditarCargar(id){
   if(selEst.value!==(s.estudiante||'') && s.estudiante){ var o=document.createElement('option'); o.value=s.estudiante; o.textContent=fmtNombre(s.estudiante); selEst.appendChild(o); selEst.value=s.estudiante; }
   document.getElementById('sp_run').value=s.run||'';
   document.getElementById('sp_dias').value=s.dias||'';
+  var _spt2=document.getElementById('sp_tipo'); if(_spt2){ _spt2.value=s.tipo||'rice'; }
+  if(typeof spTipoCambio==='function') spTipoCambio();
   document.getElementById('sp_inicio').value=s.inicio||'';
   document.getElementById('sp_regreso').value=s.regreso||'';
   document.getElementById('sp_descripcion').value=s.descripcion||'';
@@ -18626,6 +18718,8 @@ function spLimpiar(){
   document.getElementById('sp_curso').value='';
   document.getElementById('sp_estudiante').innerHTML='<option value="">— Selecciona estudiante —</option>';
   document.getElementById('sp_dias').value='';
+  var _spt=document.getElementById('sp_tipo'); if(_spt) _spt.value='rice';
+  if(typeof spTipoCambio==='function') spTipoCambio();
   const n=new Date();
   document.getElementById('sp_fecha').value=n.toISOString().split('T')[0];
   document.getElementById('sp_numero').value=suspensiones.length+1;
@@ -18842,7 +18936,7 @@ function spRenderDocumento(s){
   html+='<table style="width:100%;margin-bottom:1.5rem;font-size:11pt">';
   html+='<tr><td style="width:90px;font-weight:bold;vertical-align:top;padding-bottom:.4rem">ASUNTO</td>';
   html+='<td style="width:12px;vertical-align:top;padding-bottom:.4rem">:</td>';
-  html+='<td style="font-weight:bold;vertical-align:top;padding-bottom:.4rem"><u>SUSPENSIÓN DE ESTUDIANTE POR FALTAS AL RICE</u></td></tr>';
+  html+='<td style="font-weight:bold;vertical-align:top;padding-bottom:.4rem"><u>'+_spAsunto(s.tipo)+'</u></td></tr>';
   html+='<tr><td style="font-weight:bold;vertical-align:top">FECHA</td>';
   html+='<td style="vertical-align:top">:</td>';
   html+='<td style="vertical-align:top"><u>'+(fechaLarga||'__-__-____')+'.</u></td></tr></table>';
@@ -18855,7 +18949,7 @@ function spRenderDocumento(s){
     regreso:'<u>'+(s.regreso||'__________')+'</u>'
   };
   var _spHechos=(window.currentTenant&&window.currentTenant.planillaSuspensionHechos)||_PLAN_DEFAULTS.suspensionHechos;
-  var _spMedida=(window.currentTenant&&window.currentTenant.planillaSuspensionMedida)||_PLAN_DEFAULTS.suspensionMedida;
+  var _spMedida=_spMedidaTexto(s.tipo);
   html+='<p style="text-align:justify;margin-bottom:1rem">'+_planVars(_spHechos,_spVars)+'</p>';
   html+='<p style="text-align:justify;margin-bottom:1rem">'+_planVars(_spMedida,_spVars)+'</p>';
   var _planSp=(window.currentTenant&&window.currentTenant.planillaSuspension)||_PLAN_DEFAULTS.suspension;
@@ -19756,6 +19850,7 @@ function asIr(mod){
   var permMap={nueva:'ver_nueva_mediacion',suspension:'ver_suspension',coordinacion:'ver_coordinacion','informes-red':'ver_informes_red',expediente:'ver_expediente',anotaciones:'ver_anotaciones'};
   var b=document.querySelector('#sidebar-nav button[data-permiso="'+(permMap[mod]||'')+'"]');
   document.getElementById('as-modal').classList.remove('open');
+  if(mod==='suspension') window._spTipoPreset='aula_segura';
   if(b){ showPanel(mod,b); } else { toast('Módulo no disponible'); }
 }
 function asBitAgregar(){
@@ -30110,6 +30205,8 @@ function bitacoraImprimirPDF(){
       +'<span id="tr_'+taId+'_status" style="font-size:.78rem;color:var(--gris);font-style:italic"></span>';
     ta.insertAdjacentElement('afterend', wrap);
     document.getElementById('tr_'+taId+'_btn').addEventListener('click', function(){ toggle(taId); });
+    _refreshIdle(taId);
+    setTimeout(function(){ _refreshIdle(taId); }, 1800); // reflejar el motor tras cargar el tenant
     return true;
   }
   function ui(taId){ return {
@@ -30117,12 +30214,14 @@ function bitacoraImprimirPDF(){
     label:document.getElementById('tr_'+taId+'_label'), pulse:document.getElementById('tr_'+taId+'_pulse'),
     status:document.getElementById('tr_'+taId+'_status')
   };}
+  function _idleLabel(){ try{ return (window.TranscPagada && window.TranscPagada.disponible())?'Grabar reunión (hablantes)':'Iniciar transcripción'; }catch(e){ return 'Iniciar transcripción'; } }
+  function _refreshIdle(taId){ var u=ui(taId); if(u && u.label && !(S[taId]&&S[taId].active) && !(window.TranscPagada&&window.TranscPagada.ocupado())) u.label.textContent=_idleLabel(); }
   function setRecording(taId,on){
     var u=ui(taId); if(!u.btn) return;
     var pri=getComputedStyle(document.documentElement).getPropertyValue('--color-primario').trim()||'#2e5e3e';
     u.btn.style.background = on?'#c0392b':pri;
     if(u.icon) u.icon.textContent = on?'⏹️':'🎙️';
-    if(u.label) u.label.textContent = on?'Detener transcripción':'Iniciar transcripción';
+    if(u.label) u.label.textContent = on?'Detener':_idleLabel();
     if(u.pulse) u.pulse.style.display = on?'inline-block':'none';
   }
   function setStatus(taId,txt){ var u=ui(taId); if(u.status) u.status.textContent=txt||''; }
@@ -30248,6 +30347,16 @@ function bitacoraImprimirPDF(){
   // ---- toggle / attach ----
   function toggle(taId){
     var st=S[taId]||(S[taId]={});
+    // Nivel PAGADO (diarización): si el colegio lo tiene con saldo, usa la grabación de reunión.
+    if(window.TranscPagada && window.TranscPagada.disponible()){
+      if(window.TranscPagada.ocupado()){ window.TranscPagada.detener(); return; }
+      if(st.active){ if(st.engine==='groq') stopGroq(taId); else stopWS(taId); return; }
+      window.TranscPagada.grabar(taId, {
+        setStatus:setStatus, setRecording:setRecording, consent:askConsent, append:appendText,
+        fallbackGroq:function(){ var s=S[taId]||(S[taId]={}); s.starting=true; s.engine='groq'; startGroq(taId); }
+      });
+      return;
+    }
     if(st.active){ if(st.engine==='groq') stopGroq(taId); else stopWS(taId); return; }
     if(st.starting) return; // evita doble-arranque mientras pide permiso de micrófono
     var useGroq=flagGroq();
@@ -30270,7 +30379,135 @@ function bitacoraImprimirPDF(){
 })();
 </script>
 
+<script>
+/* ════════ NIVEL PAGADO DE TRANSCRIPCIÓN (diarización AssemblyAI) ════════
+   Graba la reunión (≤60 min) → sube a Storage temporal → función SA
+   (/api/transcripcion-pagada) → vuelve separado por hablante → renombrar → acta.
+   Lo invoca el control Transcriber cuando el colegio tiene el nivel pagado con saldo. */
+window.TranscPagada = (function(){
+  var ocupado=false, saldoCache=null;
+  var _rec=null, _chunks=[], _timer=null, _start=0, _stream=null, _curTa=null, _H=null;
+  var MAX=3600; // 60 min
+  function cfg(){ return (window.currentTenant && window.currentTenant.transcripcionPagada) || {}; }
+  function disponible(){
+    try{
+      if(typeof _esPlanFree==='function' && _esPlanFree()) return false;
+      var m=(window.currentTenant&&window.currentTenant.modulos)||{};
+      return m.transcripcion_pagada===true && (Number(cfg().minutosMes)||0) > 0;
+    }catch(e){ return false; }
+  }
+  function _mesKey(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
+  function saldoTexto(cb){
+    try{
+      var cap=Number(cfg().minutosMes)||0;
+      window._fbGetDoc(window._fbDoc(window._db, colTenant('meta')+'/transcripcion_'+_mesKey())).then(function(s){
+        var usado=(s && s.exists && s.exists())? Number((s.data()||{}).minutosUsados||0):0;
+        saldoCache=Math.max(0, cap-usado); if(cb) cb(saldoCache);
+      }).catch(function(){ if(cb) cb(saldoCache); });
+    }catch(e){ if(cb) cb(saldoCache); }
+  }
+  async function _idToken(){ var A=await import('https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js'); var u=A.getAuth().currentUser; if(!u) throw new Error('sin_sesion'); return await u.getIdToken(); }
+  function _api(p){ return fetch('/api/transcripcion-pagada',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}).then(function(r){ return r.json(); }); }
+  function _fmt(s){ var m=Math.floor(s/60), r=s%60; return m+':'+(r<10?'0':'')+r; }
+  function _esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function _hStatus(t){ if(_H&&_H.setStatus&&_curTa) _H.setStatus(_curTa, t); }
+  function _hRec(on){ if(_H&&_H.setRecording&&_curTa) _H.setRecording(_curTa, on); }
 
+  function grabar(taId, helpers){
+    if(ocupado) return;
+    _curTa=taId; _H=helpers||{};
+    // Pre-chequeo de saldo (cliente) para no grabar en vano; el servidor igual lo valida.
+    saldoTexto(function(rem){
+      if(rem!=null && rem<=0){ _hStatus('Sin minutos del nivel pagado este mes — usa el dictado normal.'); if(_H&&_H.fallbackGroq) _H.fallbackGroq(); return; }
+      _grabarReal();
+    });
+  }
+  function _grabarReal(){
+    var consent = _H.consent || function(cb){ cb(confirm('¿Obtuviste el consentimiento de los participantes para grabar y transcribir la reunión?')); };
+    consent(function(ok){
+      if(!ok) return;
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ _hStatus('⚠️ Micrófono no disponible aquí'); return; }
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+        _stream=stream; ocupado=true;
+        var mime=''; try{ if(window.MediaRecorder&&MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime='audio/webm;codecs=opus'; }catch(e){}
+        try{ _rec = mime? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream); }catch(e){ _cleanup(); _hStatus('No se pudo iniciar la grabación'); return; }
+        _chunks=[];
+        _rec.ondataavailable=function(ev){ if(ev.data&&ev.data.size) _chunks.push(ev.data); };
+        _rec.onstop=_onStop;
+        _start=Date.now(); _rec.start(1000);
+        _hRec(true);
+        _timer=setInterval(function(){ var s=Math.round((Date.now()-_start)/1000); _hStatus('🔴 Grabando reunión… '+_fmt(s)+' / 60:00'); if(s>=MAX) detener(); }, 500);
+        _hStatus('🔴 Grabando reunión…');
+      }).catch(function(){ _hStatus('⚠️ Permiso de micrófono denegado'); });
+    });
+  }
+  function detener(){ try{ if(_rec && _rec.state==='recording') _rec.stop(); }catch(e){} }
+  function _cleanup(){ try{ if(_stream) _stream.getTracks().forEach(function(t){t.stop();}); }catch(e){} if(_timer){clearInterval(_timer);_timer=null;} _stream=null; ocupado=false; _hRec(false); }
+
+  async function _onStop(){
+    var dur=Math.round((Date.now()-_start)/1000);
+    _cleanup();
+    if(!_chunks.length){ _hStatus('No se grabó audio'); return; }
+    var blob=new Blob(_chunks,{type:(_rec&&_rec.mimeType)||'audio/webm'});
+    _hStatus('⏳ Subiendo audio…');
+    try{
+      var tid=window.currentTenantId||'default';
+      var ruta='transcripciones_tmp/'+tid+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.webm';
+      var S=await _evStorageMod(); var storage=S.getStorage();
+      await S.uploadBytes(S.ref(storage,ruta), blob, {contentType:(blob.type||'audio/webm')});
+      var audioUrl=await S.getDownloadURL(S.ref(storage,ruta));
+      var idToken=await _idToken();
+      _hStatus('⏳ Enviando a transcribir…');
+      var sub=await _api({action:'submit', tenant:tid, idToken:idToken, audioUrl:audioUrl, durSeg:dur});
+      if(sub && sub.ok===false && sub.error==='sin_saldo'){
+        _hStatus('Sin minutos del nivel pagado este mes — usa el dictado normal.');
+        if(_H && _H.fallbackGroq) _H.fallbackGroq();
+        return;
+      }
+      if(!sub || !sub.transcriptId){ _hStatus('⚠️ No se pudo iniciar la transcripción'); return; }
+      _poll(sub.transcriptId, audioUrl, tid, idToken);
+    }catch(e){ console.warn('[tp]',e); _hStatus('⚠️ Error al subir o transcribir'); }
+  }
+  function _poll(id, audioUrl, tid, idToken){
+    _hStatus('⏳ Identificando hablantes… puede tardar unos minutos');
+    var tries=0;
+    (function loop(){
+      tries++;
+      _api({action:'estado', tenant:tid, idToken:idToken, transcriptId:id, audioUrl:audioUrl}).then(function(r){
+        if(r && r.status==='processing'){ if(tries<240) setTimeout(loop,5000); else _hStatus('⚠️ La transcripción tardó demasiado'); return; }
+        if(r && r.status==='done'){ _hStatus('✅ Transcripción lista'); if(typeof r.saldoRestante==='number') saldoCache=r.saldoRestante; _modalRenombrar(r.utterances||[]); return; }
+        _hStatus('⚠️ No se pudo transcribir'+(r&&r.detail?(': '+r.detail):''));
+      }).catch(function(){ if(tries<240) setTimeout(loop,5000); });
+    })();
+  }
+  function _pegar(texto){ if(_H&&_H.append&&_curTa) _H.append(_curTa, texto); }
+  function _modalRenombrar(utts){
+    if(!utts.length){ _hStatus('No se obtuvo texto de la reunión'); return; }
+    var speakers=[]; utts.forEach(function(u){ if(speakers.indexOf(u.speaker)<0) speakers.push(u.speaker); });
+    var prev=document.getElementById('tpRenMod'); if(prev) prev.remove();
+    var ov=document.createElement('div'); ov.id='tpRenMod';
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10002;display:flex;align-items:center;justify-content:center;padding:1rem';
+    var inputs=speakers.map(function(sp,i){ return '<div style="display:flex;align-items:center;gap:8px;margin:.3rem 0"><span style="font-weight:700;min-width:84px">Hablante '+(i+1)+'</span><input id="tpren_'+_esc(sp)+'" placeholder="Nombre o rol (ej. Directora)" style="flex:1;padding:7px 10px;border:1px solid #ccc;border-radius:8px;font-family:inherit"></div>'; }).join('');
+    var vista=utts.map(function(u){ var i=speakers.indexOf(u.speaker); return '<div style="margin:.25rem 0"><span style="color:#1a4a80;font-weight:700">Hablante '+(i+1)+':</span> '+_esc(u.text)+'</div>'; }).join('');
+    ov.innerHTML='<div style="background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:1.3rem 1.4rem;box-shadow:0 10px 40px rgba(0,0,0,.3);font-family:inherit">'
+      +'<h3 style="margin:0 0 .3rem;color:#1a4a80">Identifica a los hablantes</h3>'
+      +'<p style="font-size:.85rem;color:#666;margin:.2rem 0 .8rem">Ponle nombre o rol a cada hablante; se pega al acta ya identificado.</p>'
+      +inputs
+      +'<div style="margin:.8rem 0 0;border-top:1px solid #eee;padding-top:.6rem;font-size:.9rem;max-height:34vh;overflow:auto">'+vista+'</div>'
+      +'<div style="display:flex;justify-content:flex-end;gap:.6rem;margin-top:.9rem"><button id="tpRenCancel" style="padding:8px 16px;border-radius:9px;border:1.5px solid #ccc;background:#fff;cursor:pointer;font-family:inherit">Cancelar</button>'
+      +'<button id="tpRenOk" style="padding:8px 18px;border-radius:9px;border:none;background:#2e5e3e;color:#fff;cursor:pointer;font-weight:700;font-family:inherit">Pegar al acta</button></div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click',function(e){ if(e.target===ov) ov.remove(); });
+    document.getElementById('tpRenCancel').onclick=function(){ ov.remove(); };
+    document.getElementById('tpRenOk').onclick=function(){
+      var nombres={}; speakers.forEach(function(sp,i){ var el=document.getElementById('tpren_'+sp); var v=el?el.value:''; nombres[sp]=(v&&v.trim())?v.trim():('Hablante '+(i+1)); });
+      var texto=utts.map(function(u){ return nombres[u.speaker]+': '+u.text; }).join('\n');
+      _pegar(texto); ov.remove(); _hStatus('✅ Pegado al acta');
+    };
+  }
+  return { disponible:disponible, ocupado:function(){ return ocupado; }, saldoTexto:saldoTexto, grabar:grabar, detener:detener };
+})();
+</script>
 
 <!-- ═══════════════════════════════════════════════════════════
      SGCE SECURITY — RBAC MAP + RENDERIZADO CONDICIONAL v2
