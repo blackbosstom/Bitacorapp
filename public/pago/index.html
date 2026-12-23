@@ -4,18 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BitacoraApp — Pago de Plan</title>
+<link rel="icon" href="BITACORAPP.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --verde:#1B4332;--verde-medio:#2D6A4F;--verde-claro:#52B788;
-  --naranja:#E07B27;--naranja-claro:#F4A261;
-  --crema:#F8F3E8;--crema-oscuro:#EDE0C4;--blanco:#FDFAF4;
-  --texto-oscuro:#1a2e1a;--texto-medio:#3d5c3d;
-  --font:"Calibri","Segoe UI",Arial,sans-serif;
-  --sombra:0 8px 32px rgba(27,67,50,.13);
+  --verde:#1F3D1F;--verde-medio:#2A4D2A;--verde-claro:#3E5C3E;
+  --naranja:#E07B27;--naranja-claro:#F5A55E;
+  --crema:#F6F1E7;--crema-oscuro:#DCD3C2;--blanco:#FFFFFF;
+  --texto-oscuro:#1F3D1F;--texto-medio:#4A5E4A;
+  --titulo:'Bricolage Grotesque',system-ui,sans-serif;
+  --font:'DM Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --sombra:0 8px 32px rgba(31,61,31,.13);
 }
 html{scroll-behavior:smooth}
-body{font-family:var(--font);background:var(--crema);color:var(--texto-oscuro);min-height:100vh}
+body{font-family:var(--font);background:var(--crema);color:var(--texto-oscuro);min-height:100vh;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,.page-hero h1,.form-card-title,.confirm-title,.summary-plan-name,.summary-total-label,.summary-total-price,.comp-header h2,.comp-plan-name,.comp-plan-price{font-family:var(--titulo);letter-spacing:-.01em}
 
 /* NAV */
 nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:.9rem 2.5rem;background:rgba(27,67,50,0.97);backdrop-filter:blur(8px)}
@@ -87,7 +93,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:cen
 .summary-total{display:flex;justify-content:space-between;align-items:center;margin-top:1rem;padding-top:1rem;border-top:2px solid var(--crema-oscuro)}
 .summary-total-label{font-size:.92rem;font-weight:700;color:var(--verde)}
 .summary-total-price{font-size:1.8rem;font-weight:700;color:var(--naranja)}
-.summary-badge{display:flex;align-items:center;gap:.5rem;background:rgba(82,183,136,.1);border:1px solid rgba(82,183,136,.3);border-radius:10px;padding:.7rem 1rem;margin:1rem 0;font-size:.8rem;color:var(--verde-medio)}
+.summary-badge{display:flex;align-items:center;gap:.5rem;background:rgba(62,92,62,.1);border:1px solid rgba(62,92,62,.3);border-radius:10px;padding:.7rem 1rem;margin:1rem 0;font-size:.8rem;color:var(--verde-medio)}
 .summary-badge-icon{font-size:1rem;flex-shrink:0}
 
 /* MERCADO PAGO BUTTON */
@@ -129,7 +135,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:cen
 .comp-plan-period{font-size:.78rem;color:var(--texto-medio);margin-top:.1rem}
 .comp-plan-price{font-size:2rem;font-weight:700;color:var(--naranja);text-align:right}
 .comp-plan-currency{font-size:.8rem;color:var(--texto-medio);text-align:right}
-.comp-estado{display:flex;align-items:center;gap:.5rem;background:rgba(82,183,136,.1);border:1px solid rgba(82,183,136,.3);border-radius:10px;padding:.8rem 1rem;margin-bottom:1.4rem}
+.comp-estado{display:flex;align-items:center;gap:.5rem;background:rgba(62,92,62,.1);border:1px solid rgba(62,92,62,.3);border-radius:10px;padding:.8rem 1rem;margin-bottom:1.4rem}
 .comp-estado-dot{width:8px;height:8px;border-radius:50%;background:var(--verde-claro);flex-shrink:0;animation:pulse 2s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 .comp-estado-text{font-size:.82rem;font-weight:700;color:var(--verde-medio)}
@@ -246,6 +252,22 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:cen
             <div class="plan-option-name">Plan Full — Toda la institución</div>
             <div class="plan-option-price">$15.990</div>
             <div class="plan-option-desc">mensual · por establecimiento</div>
+          </label>
+          <label class="plan-option" id="opt-lite_anual">
+            <input type="radio" name="plan" value="lite_anual">
+            <div class="plan-check">✓</div>
+            <div class="plan-option-icon">📅</div>
+            <div class="plan-option-name">Plan Lite Anual 2027 — Promo</div>
+            <div class="plan-option-price">$29.990 <span style="font-size:.68em;font-weight:400">+ IVA</span></div>
+            <div class="plan-option-desc">anual · Ene–Dic 2027 · total $35.688 (IVA incl.)</div>
+          </label>
+          <label class="plan-option" id="opt-institucional_anual">
+            <input type="radio" name="plan" value="institucional_anual">
+            <div class="plan-check">✓</div>
+            <div class="plan-option-icon">📅</div>
+            <div class="plan-option-name">Plan Institucional Anual 2027 — Promo</div>
+            <div class="plan-option-price">$99.990 <span style="font-size:.68em;font-weight:400">+ IVA</span></div>
+            <div class="plan-option-desc">anual · Ene–Dic 2027 · total $118.988 (IVA incl.)</div>
           </label>
         </div>
         <div class="step-nav">
@@ -401,7 +423,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:cen
       <div class="mp-secure">🔒 Transacción cifrada y segura</div>
     </div>
 
-    <div class="dev-note" style="background:rgba(82,183,136,.08);border-color:rgba(82,183,136,.35)">
+    <div class="dev-note" style="background:rgba(62,92,62,.08);border-color:rgba(62,92,62,.35)">
       <strong style="color:var(--verde-claro)">🔒 Pago seguro</strong>
       Tus datos de pago son procesados directamente por Mercado Pago. BitacoraApp nunca almacena datos de tarjetas.
     </div>
@@ -481,8 +503,10 @@ const state = {
 };
 
 const planes = {
-  individual: { nombre: 'Plan Lite — Equipos de Convivencia', precio: 3990, normal: '$4.990', icon: '👤', unit: 'por equipo de convivencia' },
-  institucional: { nombre: 'Plan Full — Toda la institución', precio: 15990, normal: null, icon: '🏫', unit: 'por establecimiento' }
+  individual: { nombre: 'Plan Lite — Equipos de Convivencia', precio: 3990, normal: '$4.990', icon: '👤', unit: 'por equipo de convivencia', corto: 'Lite', periodo: 'mes' },
+  institucional: { nombre: 'Plan Full — Toda la institución', precio: 15990, normal: null, icon: '🏫', unit: 'por establecimiento', corto: 'Full', periodo: 'mes' },
+  lite_anual: { nombre: 'Plan Lite Anual 2027 — Promo', precio: 35688, neto: 29990, normal: null, icon: '📅', unit: 'anual · Ene–Dic 2027 (IVA incluido)', corto: 'Lite Anual', periodo: 'año' },
+  institucional_anual: { nombre: 'Plan Institucional Anual 2027 — Promo', precio: 118988, neto: 99990, normal: null, icon: '📅', unit: 'anual · Ene–Dic 2027 (IVA incluido)', corto: 'Institucional Anual', periodo: 'año' }
 };
 
 // Plan selector
@@ -495,15 +519,39 @@ document.querySelectorAll('.plan-option').forEach(opt => {
   });
 });
 
+// Preselección del plan por query (?plan=lite_anual) — usada por el CTA del landing
+(function _preselPlan(){
+  try {
+    var q = new URLSearchParams(location.search).get('plan');
+    if (q && planes[q]) {
+      var opt = document.getElementById('opt-' + q);
+      if (opt) {
+        document.querySelectorAll('.plan-option').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        var r = opt.querySelector('input'); if (r) r.checked = true;
+        state.plan = q;
+      }
+    }
+  } catch (e) {}
+})();
+
 function updateSummary() {
   const p = planes[state.plan];
   document.getElementById('sum-icon').textContent = p.icon;
   document.getElementById('sum-name').textContent = p.nombre;
-  document.getElementById('sum-plan-name2').textContent = state.plan === 'individual' ? 'Lite' : 'Full';
+  document.getElementById('sum-plan-name2').textContent = p.corto || (state.plan === 'individual' ? 'Lite' : 'Full');
   document.getElementById('sum-total').textContent = '$' + p.precio.toLocaleString('es-CL');
   const normalEl = document.getElementById('sum-precio-normal');
-  if (p.normal) {
+  if (p.neto) {
+    // Planes anuales: mostrar "neto + IVA" en la fila de referencia
+    normalEl.textContent = '$' + p.neto.toLocaleString('es-CL') + ' + IVA';
+    normalEl.style.textDecoration = 'none';
+    normalEl.style.opacity = '.7';
+    normalEl.parentElement.style.display = 'flex';
+  } else if (p.normal) {
     normalEl.textContent = p.normal;
+    normalEl.style.textDecoration = 'line-through';
+    normalEl.style.opacity = '.5';
     normalEl.parentElement.style.display = 'flex';
   } else {
     normalEl.parentElement.style.display = 'none';
@@ -544,7 +592,7 @@ function fillConfirm() {
   document.getElementById('c-region').textContent = state.region;
   document.getElementById('c-cargo').textContent = state.cargo;
   document.getElementById('c-plan').textContent = p.nombre;
-  document.getElementById('c-monto').textContent = '$' + p.precio.toLocaleString('es-CL') + ' CLP / mes';
+  document.getElementById('c-monto').textContent = '$' + p.precio.toLocaleString('es-CL') + ' CLP / ' + (p.periodo || 'mes') + (p.neto ? ' (IVA incluido)' : '');
 }
 
 // Validación paso 2
