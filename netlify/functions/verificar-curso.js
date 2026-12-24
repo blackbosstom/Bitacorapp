@@ -71,6 +71,7 @@ exports.handler = async (event) => {
         colegio: fval(f.colegio),
         modulo_titulo: fval(f.modulo_titulo),
         nivel: fval(f.nivel),
+        rol: fval(f.rol),
         puntaje: fval(f.puntaje),
         total_preguntas: fval(f.total_preguntas) || 10,
         fecha: fecha

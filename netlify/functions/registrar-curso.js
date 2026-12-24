@@ -62,7 +62,7 @@ exports.handler = async (event) => {
   try { body = JSON.parse(event.body || '{}'); }
   catch { return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'json_invalido' }) }; }
 
-  const { nombre, colegio, cargo, email, telefono, puntaje, curso_version, codigo, consentimiento, honeypot } = body;
+  const { nombre, colegio, cargo, email, telefono, puntaje, curso_version, codigo, consentimiento, honeypot, rol, total_preguntas } = body;
 
   if (honeypot) return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ success: true }) };
   if (consentimiento !== true) return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'consentimiento_requerido' }) };
@@ -82,6 +82,9 @@ exports.handler = async (event) => {
   const ahora = Date.now();
   const cursoV = (typeof curso_version === 'string' && curso_version) ? curso_version : '1.0';
   const pts = typeof puntaje === 'number' ? puntaje : 0;
+  const ROLES_OK = ['encargado','profe_jefe','inspector'];
+  const rolSeguro = (typeof rol === 'string' && ROLES_OK.indexOf(rol) >= 0) ? rol : '';
+  const totalPreg = (typeof total_preguntas === 'number' && total_preguntas > 0) ? Math.round(total_preguntas) : 10;
 
   // Documento privado (todos los datos)
   const participacion = {
@@ -91,7 +94,8 @@ exports.handler = async (event) => {
     email: String(email).trim().toLowerCase(),
     telefono: String(telefono).trim(),
     puntaje: pts,
-    total_preguntas: 10,
+    total_preguntas: totalPreg,
+    rol: rolSeguro,
     curso_version: cursoV,
     codigo: codigo,
     completado_at: ahora,
@@ -106,7 +110,8 @@ exports.handler = async (event) => {
     nombre: String(nombre).trim(),
     colegio: String(colegio).trim(),
     puntaje: pts,
-    total_preguntas: 10,
+    total_preguntas: totalPreg,
+    rol: rolSeguro,
     curso_version: cursoV,
     completado_at: ahora
   };
