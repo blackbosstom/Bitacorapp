@@ -339,6 +339,10 @@ body::before {
       </div>
     </div>
 
+    <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:#555;margin:.3rem 0 .2rem;cursor:pointer">
+      <input type="checkbox" id="login-efimera" style="width:16px;height:16px"> No mantener la sesión en este equipo
+    </label>
+
     <button type="button" class="forgot" onclick="mostrarReset()">
       ¿Olvidaste tu contraseña?
     </button>
@@ -438,13 +442,19 @@ import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   updatePassword,
-  signOut
+  signOut,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence
 } from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js';
 import {
   getFirestore,
   doc,
   getDoc,
-  updateDoc
+  updateDoc,
+  setDoc,
+  addDoc,
+  collection
 } from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js';
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -642,6 +652,10 @@ async function resolverUsuario(fbUser) {
    GUARDAR SESIÓN EN LOCALSTORAGE
    ══════════════════════════════════════════════════════════════════════ */
 function guardarSesion(fbUser, perfil) {
+  const efimera   = !!(document.getElementById('login-efimera') && document.getElementById('login-efimera').checked);
+  const store     = efimera ? sessionStorage : localStorage;
+  const otro      = efimera ? localStorage : sessionStorage;
+  const sessionId = 'S-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
   const token     = fbUser.uid + '_' + Date.now();
   const esSA      = perfil.fuente === 'superadmin';
   const rolNorm   = normalizarRol(perfil.rol);
@@ -688,8 +702,30 @@ function guardarSesion(fbUser, perfil) {
     localStorage.setItem(TENANT_ID + '_permisos_institucion', JSON.stringify(permisos));
   }
 
-  localStorage.setItem('sgce_session_token', token);
-  localStorage.setItem('sgce_user_data', JSON.stringify(userData));
+  /* Limpiar la sesión previa del otro storage para no dejar rastros */
+  ['sgce_session_token','sgce_user_data','sgce_last_activity','sgce_login_at','sgce_session_id','sgce_timeout_min','sgce_max_horas','sgce_efimera'].forEach(function(k){ try{ otro.removeItem(k); }catch(e){} });
+  const seg = (tenantData.seguridad) || {};
+  store.setItem('sgce_session_token', token);
+  store.setItem('sgce_user_data', JSON.stringify(userData));
+  store.setItem('sgce_last_activity', String(Date.now()));
+  store.setItem('sgce_login_at', String(Date.now()));
+  store.setItem('sgce_session_id', sessionId);
+  store.setItem('sgce_timeout_min', String(seg.timeoutMin != null ? seg.timeoutMin : 30));
+  store.setItem('sgce_max_horas', String(seg.maxHoras != null ? seg.maxHoras : 0));
+  store.setItem('sgce_efimera', efimera ? '1' : '0');
+  window._SGCE_SESSION_ID = sessionId;
+  return sessionId;
+}
+
+/* Registrar acceso (login) y crear el doc de sesión — best-effort, no bloquea el login */
+async function registrarAcceso(fbUser, perfil, sessionId) {
+  if (!perfil || perfil.fuente === 'superadmin' || !sessionId) return;
+  try {
+    await addDoc(collection(db, 'tenants', TENANT_ID, 'accesos_log'),
+      { uid: fbUser.uid, email: fbUser.email, nombre: perfil.nombre || '', rol: perfil.rol || '', evento: 'login', fecha: Date.now(), userAgent: (navigator.userAgent || '').slice(0, 300), sessionId: sessionId });
+    await setDoc(doc(db, 'tenants', TENANT_ID, 'sesiones', sessionId),
+      { uid: fbUser.uid, email: fbUser.email, nombre: perfil.nombre || '', device: (navigator.userAgent || '').slice(0, 300), inicio: Date.now(), ultimaActividad: Date.now() });
+  } catch (e) { console.warn('[Login] audit/sesion no guardada:', e && e.message); }
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -711,6 +747,12 @@ window.doLogin = async function () {
   setBtnLoading(btn, true);
 
   try {
+    /* 0. Persistencia según "no mantener sesión en este equipo" */
+    try {
+      const _efim = !!(document.getElementById('login-efimera') && document.getElementById('login-efimera').checked);
+      await setPersistence(auth, _efim ? browserSessionPersistence : browserLocalPersistence);
+    } catch (_pe) { console.warn('[Login] setPersistence:', _pe && _pe.message); }
+
     /* 1. Autenticar con Firebase Auth */
     const cred   = await signInWithEmailAndPassword(auth, email, pwd);
     const fbUser = cred.user;
@@ -776,7 +818,8 @@ window.doLogin = async function () {
     }
 
     /* 8. Todo OK → guardar sesión y redirigir */
-    guardarSesion(fbUser, perfil);
+    const _sid = guardarSesion(fbUser, perfil);
+    registrarAcceso(fbUser, perfil, _sid);
     mostrarMsg('login', 'success', '✅', 'Acceso correcto. Cargando...');
     setTimeout(() => {
       const _params = new URLSearchParams(window.location.search);
@@ -900,7 +943,8 @@ window.doChangePwd = async function () {
 
     /* 3. Guardar sesión y redirigir normalmente */
     _pendingPerfil.pwdReset = false;
-    guardarSesion(_pendingUser, _pendingPerfil);
+    const _sid2 = guardarSesion(_pendingUser, _pendingPerfil);
+    registrarAcceso(_pendingUser, _pendingPerfil, _sid2);
     mostrarMsg('change-pwd', 'success', '✅', 'Contraseña actualizada. Cargando...');
 
     setTimeout(() => {
@@ -987,8 +1031,9 @@ document.getElementById('inp-reset-email').addEventListener('keydown', e => {
    ARRANQUE — si ya hay sesión válida redirigir directo
    ══════════════════════════════════════════════════════════════════════ */
 (function arrancar() {
-  const token = localStorage.getItem('sgce_session_token');
-  const data  = localStorage.getItem('sgce_user_data');
+  function sg(k){ try{ var v=sessionStorage.getItem(k); if(v!==null) return v; }catch(e){} try{ return localStorage.getItem(k); }catch(e){} return null; }
+  const token = sg('sgce_session_token');
+  const data  = sg('sgce_user_data');
   if (token && data) {
     try {
       const parsed = JSON.parse(data);
@@ -1002,6 +1047,10 @@ document.getElementById('inp-reset-email').addEventListener('keydown', e => {
         return;
       }
     } catch(e) {}
+  }
+  const _motivo = new URLSearchParams(window.location.search).get('motivo');
+  if (_motivo === 'timeout' || _motivo === 'expiro') {
+    setTimeout(function(){ try{ mostrarMsg('login','error','⏱️', _motivo==='expiro' ? 'Tu sesión expiró. Vuelve a ingresar.' : 'Tu sesión se cerró por inactividad. Vuelve a ingresar.'); }catch(e){} }, 500);
   }
   cargarTenant();
 })();

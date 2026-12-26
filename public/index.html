@@ -91,6 +91,11 @@
   var USER_DATA_KEY     = 'sgce_user_data';
   var LOGIN_URL         = '/login.html';
 
+  /* Storage dual: sesión en sessionStorage (efímera) o localStorage */
+  function sg(k){ try{ var v=sessionStorage.getItem(k); if(v!==null) return v; }catch(e){} try{ return localStorage.getItem(k); }catch(e){} return null; }
+  function sgClearAll(){ ['sgce_session_token','sgce_user_data','sgce_last_activity','sgce_login_at','sgce_session_id','sgce_timeout_min','sgce_max_horas','sgce_efimera'].forEach(function(k){ try{localStorage.removeItem(k);}catch(e){} try{sessionStorage.removeItem(k);}catch(e){} }); }
+  window._sgGet = sg; window._sgClearAll = sgClearAll;
+
   /* ── EXCEPCIÓN: modo firma pública (?firmaToken=) ────────────────
      Los firmantes (apoderado, estudiante, docentes, dirección) acceden
      por enlace con token individual SIN iniciar sesión. No se les debe
@@ -120,8 +125,27 @@
   } catch (e) {}
   if (_freeExpirado) { document.addEventListener('DOMContentLoaded', function(){ document.body.innerHTML=''; }); throw new Error('[SGCE] Sesión Free expirada por inactividad.'); }
 
-  var token    = localStorage.getItem(SESSION_TOKEN_KEY);
-  var userData = localStorage.getItem(USER_DATA_KEY);
+  /* ── Timeout por inactividad + caducidad absoluta (todos los planes) ── */
+  (function(){
+    var la = parseInt(sg('sgce_last_activity')||'0',10);
+    var tmin = parseInt(sg('sgce_timeout_min')||'30',10); if(!(tmin>0)) tmin=30;
+    var loginAt = parseInt(sg('sgce_login_at')||'0',10);
+    var mh = parseInt(sg('sgce_max_horas')||'0',10);
+    var motivo = null;
+    if (la && (Date.now()-la) > tmin*60000) motivo='timeout';
+    else if (mh>0 && loginAt && (Date.now()-loginAt) > mh*3600000) motivo='expiro';
+    if (motivo){
+      sgClearAll();
+      var _tq2 = new URLSearchParams(window.location.search).get('tenant');
+      var _d = LOGIN_URL + '?motivo=' + motivo + (_tq2 ? '&tenant='+encodeURIComponent(_tq2) : '');
+      window.location.replace(_d);
+      document.addEventListener('DOMContentLoaded', function(){ document.body.innerHTML=''; });
+      throw new Error('[SGCE] Sesión cerrada ('+motivo+').');
+    }
+  })();
+
+  var token    = sg(SESSION_TOKEN_KEY);
+  var userData = sg(USER_DATA_KEY);
 
   var esValido = (token !== null && token !== '' && userData !== null && userData !== '');
 
@@ -158,14 +182,43 @@
 </script>
 <script>
 /* ─── Cerrar sesión global ───────────────────────────────────────── */
-function sgceCerrarSesion() {
+async function _sgceRegistrarCierre(evento){
+  try{
+    if(!window._fbReady||!window._db||typeof colTenant!=='function') return;
+    var sid = (window._sgGet&&window._sgGet('sgce_session_id'))||'';
+    var u = (window.SGCE_SESSION&&window.SGCE_SESSION.user)||{};
+    var ps=[];
+    if(window._fbAddDoc&&window._fbCollection){ ps.push(window._fbAddDoc(window._fbCollection(window._db, colTenant('accesos_log')), { uid:u.uid||'', email:u.email||'', nombre:u.nombre||'', rol:u.rol||'', evento:evento, fecha:Date.now(), userAgent:(navigator.userAgent||'').slice(0,300), sessionId:sid }).catch(function(){})); }
+    if(sid && window._fbDeleteDoc&&window._fbDoc){ ps.push(window._fbDeleteDoc(window._fbDoc(window._db, colTenant('sesiones'), sid)).catch(function(){})); }
+    await Promise.race([Promise.all(ps), new Promise(function(r){ setTimeout(r, 1500); })]);
+  }catch(e){}
+}
+async function sgceCerrarSesion() {
   try{ if(localStorage.getItem('free_uid')){ localStorage.removeItem('free_uid'); localStorage.removeItem('sgce_session_token'); localStorage.removeItem('sgce_user_data'); window.location.replace('/gratis'); return; } }catch(e){}
   if (!confirm('¿Cerrar sesión?')) return;
+  await _sgceRegistrarCierre('logout');
   try {
-    localStorage.removeItem('sgce_session_token');
-    localStorage.removeItem('sgce_user_data');
+    if(window._sgClearAll) window._sgClearAll();
+    else { localStorage.removeItem('sgce_session_token'); localStorage.removeItem('sgce_user_data'); }
     sessionStorage.clear();
   } catch(e) {}
+  window.location.replace('/login.html');
+}
+async function sgceCerrarTodosMisDispositivos(){
+  if (!confirm('¿Cerrar sesión en TODOS tus dispositivos? Deberás volver a ingresar en todos.')) return;
+  try{
+    if(window._fbReady&&window._db&&typeof colTenant==='function'&&window._fbGetDocs&&window._fbQuery&&window._fbWhere&&window._fbDeleteDoc&&window._fbCollection&&window._fbDoc){
+      var u=(window.SGCE_SESSION&&window.SGCE_SESSION.user)||{};
+      if(u.uid){
+        var q=window._fbQuery(window._fbCollection(window._db, colTenant('sesiones')), window._fbWhere('uid','==',u.uid));
+        var snap=await window._fbGetDocs(q);
+        var dels=[]; snap.forEach(function(d){ dels.push(window._fbDeleteDoc(window._fbDoc(window._db, colTenant('sesiones'), d.id)).catch(function(){})); });
+        await Promise.race([Promise.all(dels), new Promise(function(r){ setTimeout(r,2500); })]);
+      }
+    }
+  }catch(e){}
+  await _sgceRegistrarCierre('logout_todos');
+  try { if(window._sgClearAll) window._sgClearAll(); sessionStorage.clear(); } catch(e) {}
   window.location.replace('/login.html');
 }
 </script>
@@ -1142,6 +1195,9 @@ tr:hover td{background:var(--crema);background:color-mix(in srgb,var(--color-pri
     <button id="btn-logout" onclick="sgceCerrarSesion()" title="Cerrar sesión">
       <span class="nav-icon"><svg><use href="#i-logout"/></svg></span><span class="logout-label">Cerrar sesión</span>
     </button>
+    <button id="btn-logout-todos" onclick="sgceCerrarTodosMisDispositivos()" title="Cerrar sesión en todos mis dispositivos" style="background:none;border:none;color:inherit;opacity:.7;font-size:.72rem;cursor:pointer;margin-top:.2rem;width:100%;text-align:center;font-family:inherit">
+      Cerrar en todos mis dispositivos
+    </button>
   </div>
   </div>
 </div>
@@ -1695,6 +1751,13 @@ tr:hover td{background:var(--crema);background:color-mix(in srgb,var(--color-pri
           onmouseout="this.style.boxShadow='0 2px 8px rgba(0,0,0,.07)';this.style.borderColor='#9bb4e0'">
           <span style="font-size:2rem;line-height:1">🔐</span>
           <span style="font-size:.82rem;font-weight:700;color:#2a3f6a;line-height:1.2">Privacidad y<br>consentimiento</span>
+        </button>
+        <button id="cfgHomeBtn-seguridad" onclick="cfgTab('seguridad')"
+          style="background:linear-gradient(135deg,#fff 60%,#fbeeee);border:2px solid #e0b4b4;border-radius:14px;padding:1.2rem .8rem;cursor:pointer;text-align:center;transition:all .18s;box-shadow:0 2px 8px rgba(0,0,0,.07);display:none;flex-direction:column;align-items:center;gap:.55rem"
+          onmouseover="this.style.boxShadow='0 4px 16px rgba(160,60,60,.18)';this.style.borderColor='#bf4a4a'"
+          onmouseout="this.style.boxShadow='0 2px 8px rgba(0,0,0,.07)';this.style.borderColor='#e0b4b4'">
+          <span style="font-size:2rem;line-height:1">🛡️</span>
+          <span style="font-size:.82rem;font-weight:700;color:#6a2a2a;line-height:1.2">Seguridad y<br>accesos</span>
         </button>
 
         <button id="cfgHomeBtn-configAnotaciones" onclick="cfgTab('configAnotaciones')"
@@ -2536,6 +2599,38 @@ tr:hover td{background:var(--crema);background:color-mix(in srgb,var(--color-pri
             <input id="priv-retencion" type="number" min="0" max="20" style="width:60px;padding:.3rem;border:1.5px solid var(--crema-dark);border-radius:7px;font-family:inherit"> año(s) tras el egreso del estudiante (se guarda con la política).
           </label>
         </div>
+      </div>
+    </div>
+
+    <div id="cfgSec-seguridad" style="display:none">
+      <div style="max-width:720px;margin:0 auto">
+        <p style="font-size:.84rem;color:#6a2a2a;line-height:1.6;background:#fbeeee;border:1px solid #e0b4b4;border-radius:10px;padding:.8rem 1rem">
+          🛡️ Controla el <strong>cierre por inactividad</strong>, revisa el <strong>registro de accesos</strong> y las <strong>sesiones activas</strong>. Refuerza la seguridad y la trazabilidad (Ley 21.719).
+        </p>
+
+        <h3 style="color:var(--verde);font-size:1rem;margin:1.2rem 0 .5rem">1. Cierre automático de sesión</h3>
+        <div style="display:flex;gap:.9rem;flex-wrap:wrap;align-items:center">
+          <label style="font-size:.86rem;color:#444">Inactividad: <input id="seg-timeout" type="number" min="1" max="480" style="width:70px;padding:.4rem;border:1.5px solid var(--crema-dark);border-radius:7px;font-family:inherit"> min</label>
+          <label style="font-size:.86rem;color:#444">Caducidad máxima: <input id="seg-maxhoras" type="number" min="0" max="168" style="width:70px;padding:.4rem;border:1.5px solid var(--crema-dark);border-radius:7px;font-family:inherit"> h (0 = sin límite)</label>
+          <button onclick="segGuardar()" style="background:var(--verde);color:#fff;border:none;border-radius:9px;padding:.6rem 1.2rem;font-weight:700;cursor:pointer;font-family:inherit">💾 Guardar</button>
+          <span id="seg-msg" style="font-size:.8rem;color:#888"></span>
+        </div>
+        <p style="font-size:.76rem;color:#888;margin-top:.4rem">Aplica a todos los usuarios del colegio. Default 30 min. Los apoderados usan enlaces públicos y no se ven afectados.</p>
+
+        <hr style="border:none;border-top:1px solid var(--crema-dark);margin:1.6rem 0">
+
+        <h3 style="color:var(--verde);font-size:1rem;margin:0 0 .5rem">2. Sesiones activas
+          <button onclick="segRenderSesiones(true)" style="background:none;border:1px solid var(--crema-dark);border-radius:7px;padding:.25rem .6rem;font-size:.76rem;cursor:pointer;margin-left:.5rem;font-family:inherit">↻ Actualizar</button>
+        </h3>
+        <div id="seg-sesiones"></div>
+
+        <hr style="border:none;border-top:1px solid var(--crema-dark);margin:1.6rem 0">
+
+        <h3 style="color:var(--verde);font-size:1rem;margin:0 0 .5rem">3. Registro de accesos
+          <button onclick="segRenderAccesos(true)" style="background:none;border:1px solid var(--crema-dark);border-radius:7px;padding:.25rem .6rem;font-size:.76rem;cursor:pointer;margin-left:.5rem;font-family:inherit">↻ Actualizar</button>
+        </h3>
+        <input id="seg-filtro" oninput="segRenderAccesos(false)" placeholder="Filtrar por nombre o correo…" style="width:100%;padding:.5rem .7rem;border:1.5px solid var(--crema-dark);border-radius:9px;font-family:inherit;margin-bottom:.5rem">
+        <div id="seg-accesos"></div>
       </div>
     </div>
 
@@ -3386,6 +3481,7 @@ var _CFG_TAB_TITULOS = {
   configCursos: '📋 Configuración de cursos',
   estadoUsuarios: '🟢 Estado de los Usuarios',
   privacidad: '🔐 Privacidad y consentimiento',
+  seguridad: '🛡️ Seguridad y accesos',
 };
 
 /* ══════════════════════════════════════════════════
@@ -3491,6 +3587,83 @@ function privResponderSolicitud(id, estado){
   window._fbUpdateDoc(window._fbDoc(window._db, colTenant('solicitudes_derechos'), id), { estado:estado, respuesta:nota, respondidaEn:Date.now() }).then(function(){
     toast('✅ Solicitud actualizada'); privRenderSolicitudes(true);
   }).catch(function(){ toast('❌ No se pudo actualizar'); });
+}
+
+/* ── Seguridad y accesos (admin) ── */
+function segInicializar(){
+  var seg=(window.currentTenant&&window.currentTenant.seguridad)||{};
+  var t=document.getElementById('seg-timeout'); if(t) t.value=(seg.timeoutMin!=null?seg.timeoutMin:30);
+  var m=document.getElementById('seg-maxhoras'); if(m) m.value=(seg.maxHoras!=null?seg.maxHoras:0);
+  var ms=document.getElementById('seg-msg'); if(ms) ms.textContent='';
+  window._SEG_ACCESOS=null;
+  segRenderSesiones(false);
+  segRenderAccesos(true);
+}
+function segGuardar(){
+  if(!window._fbReady||!window._db||!window._fbUpdateDoc){ toast('❌ Sin conexión'); return; }
+  var tm=parseInt((document.getElementById('seg-timeout')||{}).value,10); if(!(tm>0)) tm=30;
+  var mh=parseInt((document.getElementById('seg-maxhoras')||{}).value,10); if(!(mh>=0)) mh=0;
+  var seg={timeoutMin:tm, maxHoras:mh};
+  window._fbUpdateDoc(window._fbDoc(window._db,'tenants',window.currentTenantId),{ seguridad:seg, updatedAt:Date.now() }).then(function(){
+    if(!window.currentTenant) window.currentTenant={}; window.currentTenant.seguridad=seg;
+    try{ var st=(window._sgGet&&window._sgGet('sgce_efimera')==='1')?sessionStorage:localStorage; st.setItem('sgce_timeout_min',String(tm)); st.setItem('sgce_max_horas',String(mh)); }catch(e){}
+    var ms=document.getElementById('seg-msg'); if(ms) ms.textContent='✅ Guardado';
+    toast('✅ Configuración de seguridad guardada');
+  }).catch(function(){ toast('❌ No se pudo guardar'); });
+}
+function _segFmtFecha(ts){ return ts?new Date(ts).toLocaleString('es-CL'):''; }
+function _segDevice(ua){ ua=ua||''; if(/Mobile|Android|iPhone|iPad/i.test(ua)) return '📱 Móvil'; return '💻 Equipo'; }
+function segRenderSesiones(forzar){
+  var cont=document.getElementById('seg-sesiones'); if(!cont) return;
+  if(!window._fbReady||!window._db||!window._fbGetDocs){ cont.innerHTML='<div style="color:#888;font-size:.82rem">Sin conexión.</div>'; return; }
+  cont.innerHTML='<div style="color:#888;font-size:.82rem">Cargando…</div>';
+  var tmin=((window.currentTenant&&window.currentTenant.seguridad&&window.currentTenant.seguridad.timeoutMin)||30);
+  window._fbGetDocs(window._fbCollection(window._db, colTenant('sesiones'))).then(function(snap){
+    var now=Date.now(), activas=[];
+    snap.forEach(function(d){ var r=d.data()||{}; if(r.ultimaActividad && (now-r.ultimaActividad) < tmin*60000) activas.push(r); });
+    if(!activas.length){ cont.innerHTML='<div style="color:#888;font-size:.82rem">No hay sesiones activas.</div>'; return; }
+    var porU={}; activas.forEach(function(r){ var k=r.uid||r.email; (porU[k]=porU[k]||{nombre:r.nombre,email:r.email,uid:r.uid,ses:[]}).ses.push(r); });
+    cont.innerHTML=Object.keys(porU).map(function(k){ var g=porU[k];
+      return '<div style="border:1px solid #e3e3e3;border-radius:10px;padding:.6rem .8rem;margin-bottom:.5rem">'
+        +'<div style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;align-items:center"><strong>'+privEsc(g.nombre||g.email||'')+'</strong>'
+        +'<button onclick="segCerrarUsuario(\''+privEsc(g.uid||'')+'\')" style="font-size:.74rem;border:1px solid #e0b4b4;background:#fdecea;color:#a01818;border-radius:6px;padding:.25rem .6rem;cursor:pointer;font-family:inherit">Cerrar en todos</button></div>'
+        +g.ses.map(function(s){ return '<div style="font-size:.8rem;color:#555;margin-top:.2rem">'+_segDevice(s.device)+' · activa '+_segFmtFecha(s.ultimaActividad)+'</div>'; }).join('')
+        +'</div>';
+    }).join('');
+  }).catch(function(){ cont.innerHTML='<div style="color:#c0392b;font-size:.82rem">No se pudo cargar.</div>'; });
+}
+function segCerrarUsuario(uid){
+  if(!uid) return;
+  if(!confirm('¿Cerrar todas las sesiones de este usuario? Deberá volver a ingresar.')) return;
+  if(!window._fbReady||!window._db||!window._fbGetDocs||!window._fbQuery||!window._fbWhere||!window._fbDeleteDoc){ toast('❌ Sin conexión'); return; }
+  var q=window._fbQuery(window._fbCollection(window._db, colTenant('sesiones')), window._fbWhere('uid','==',uid));
+  window._fbGetDocs(q).then(function(snap){
+    var dels=[]; snap.forEach(function(d){ dels.push(window._fbDeleteDoc(window._fbDoc(window._db, colTenant('sesiones'), d.id)).catch(function(){})); });
+    return Promise.all(dels);
+  }).then(function(){ toast('✅ Sesiones cerradas'); segRenderSesiones(true); }).catch(function(){ toast('❌ No se pudo'); });
+}
+function segRenderAccesos(forzar){
+  var cont=document.getElementById('seg-accesos'); if(!cont) return;
+  if(!window._fbReady||!window._db||!window._fbGetDocs){ cont.innerHTML='<div style="color:#888;font-size:.82rem">Sin conexión.</div>'; return; }
+  var filtro=((document.getElementById('seg-filtro')||{}).value||'').toLowerCase().trim();
+  if(!window._SEG_ACCESOS || forzar){
+    cont.innerHTML='<div style="color:#888;font-size:.82rem">Cargando…</div>';
+    window._fbGetDocs(window._fbCollection(window._db, colTenant('accesos_log'))).then(function(snap){
+      var arr=[]; snap.forEach(function(d){ arr.push(d.data()||{}); });
+      arr.sort(function(a,b){return (b.fecha||0)-(a.fecha||0);});
+      window._SEG_ACCESOS=arr.slice(0,300);
+      _segPintarAccesos(filtro);
+    }).catch(function(){ cont.innerHTML='<div style="color:#c0392b;font-size:.82rem">No se pudo cargar.</div>'; });
+  } else { _segPintarAccesos(filtro); }
+}
+function _segPintarAccesos(filtro){
+  var cont=document.getElementById('seg-accesos'); if(!cont) return;
+  var arr=(window._SEG_ACCESOS||[]).filter(function(r){ if(!filtro) return true; return ((r.nombre||'')+' '+(r.email||'')).toLowerCase().indexOf(filtro)>=0; }).slice(0,120);
+  if(!arr.length){ cont.innerHTML='<div style="color:#888;font-size:.82rem">Sin registros.</div>'; return; }
+  var EV={login:'🟢 Ingreso',logout:'⚪ Salida',logout_todos:'⚪ Salida (todos)',timeout:'⏱️ Inactividad'};
+  cont.innerHTML='<div style="font-size:.8rem">'+arr.map(function(r){
+    return '<div style="display:flex;justify-content:space-between;gap:.6rem;padding:.35rem 0;border-bottom:1px solid #f0f0f0"><span>'+privEsc(r.nombre||r.email||'')+' · '+(EV[r.evento]||privEsc(r.evento||''))+'</span><span style="color:#555">'+_segFmtFecha(r.fecha)+' · '+_segDevice(r.userAgent)+'</span></div>';
+  }).join('')+'</div>';
 }
 
 /* ── Portabilidad y supresión por estudiante ── */
@@ -3893,7 +4066,7 @@ function cfgTab(t) {
   var titulo = document.getElementById('cfg-seccion-titulo');
 
   /* Ocultar todas las secciones */
-  ['firebase','estudiantes','funcionarios','faltas','usuarios','personalizar','planillas','protPersonalizar','addEstudiante','addFuncionario','denuncias','editEstudiante','editFuncionario','suscripcion','configAnotaciones','configCursos','estadoUsuarios','privacidad'].forEach(function(id) {
+  ['firebase','estudiantes','funcionarios','faltas','usuarios','personalizar','planillas','protPersonalizar','addEstudiante','addFuncionario','denuncias','editEstudiante','editFuncionario','suscripcion','configAnotaciones','configCursos','estadoUsuarios','privacidad','seguridad'].forEach(function(id) {
     var sec = document.getElementById('cfgSec-' + id);
     if (sec) sec.style.display = 'none';
   });
@@ -3930,6 +4103,7 @@ function cfgTab(t) {
   if (t === 'configCursos') cfgCursosInicializar();
   if (t === 'estadoUsuarios') cfgEstadoUsrInicializar();
   if (t === 'privacidad') privInicializar();
+  if (t === 'seguridad') segInicializar();
 }
 
 /* ══════════════════════════════════════════════════
@@ -31153,6 +31327,8 @@ function renderUI() {
     if (suscBtn) suscBtn.style.display = 'flex';
     var privBtn = document.getElementById('cfgHomeBtn-privacidad');
     if (privBtn) privBtn.style.display = 'flex';
+    var segBtn = document.getElementById('cfgHomeBtn-seguridad');
+    if (segBtn) segBtn.style.display = 'flex';
     console.info('[SGCE/renderUI] ADMIN — todo del tenant visible + ver_configuracion');
     return;
   }
@@ -31190,6 +31366,8 @@ function renderUI() {
   if (suscBtnN) suscBtnN.style.display = 'none';
   var privBtnN = document.getElementById('cfgHomeBtn-privacidad');
   if (privBtnN) privBtnN.style.display = 'none';
+  var segBtnN = document.getElementById('cfgHomeBtn-seguridad');
+  if (segBtnN) segBtnN.style.display = 'none';
 
   var rolDef = SGCE_RBAC[rolClave];
   if (!rolDef) {
@@ -33856,6 +34034,50 @@ function evalmLimpiarResp(id){
 
 /* EVALM-FUNCS-ANCHOR (las funciones del módulo se agregan aquí en las próximas tareas) */
 /* ═══════════════ FIN MÓDULO EVALUACIÓN IDPS ═══════════════ */
+</script>
+<script>
+/* ═══════════════ SEGURIDAD DE SESIÓN: actividad, timer y heartbeat ═══════════════ */
+(function segSesionInit(){
+  function storeActivo(){ try{ if((window._sgGet&&window._sgGet('sgce_efimera'))==='1') return sessionStorage; }catch(e){} return localStorage; }
+  function timeoutMin(){ var m=parseInt((window._sgGet&&window._sgGet('sgce_timeout_min'))||'30',10); return m>0?m:30; }
+  function toLogin(motivo){ try{ if(window._sgClearAll) window._sgClearAll(); }catch(e){} var t=new URLSearchParams(location.search).get('tenant'); window.location.replace('/login.html?motivo='+motivo+(t?'&tenant='+encodeURIComponent(t):'')); }
+
+  /* Registrar actividad (throttle 30s) */
+  var _last=0;
+  function onActivity(){ var n=Date.now(); if(n-_last>30000){ _last=n; try{ storeActivo().setItem('sgce_last_activity', String(n)); }catch(e){} } }
+  ['click','keydown','touchstart','visibilitychange'].forEach(function(ev){ try{ document.addEventListener(ev, onActivity, {passive:true}); }catch(e){ document.addEventListener(ev, onActivity); } });
+  try{ storeActivo().setItem('sgce_last_activity', String(Date.now())); }catch(e){}
+
+  /* Timer en caliente: cierra si la pestaña quedó inactiva */
+  setInterval(function(){
+    try{ var la=parseInt((window._sgGet&&window._sgGet('sgce_last_activity'))||'0',10);
+      if(la && (Date.now()-la) > timeoutMin()*60000) toLogin('timeout'); }catch(e){}
+  }, 30000);
+
+  /* Heartbeat + revocación cooperativa (no cierra por falso-missing: recrea si nunca se confirmó) */
+  window._segSesionConfirmada = false;
+  function heartbeat(){
+    try{
+      if(!window._fbReady||!window._db||typeof colTenant!=='function') return;
+      var sid=(window._sgGet&&window._sgGet('sgce_session_id'))||''; if(!sid) return;
+      if(!window._fbGetDoc||!window._fbDoc) return;
+      window._fbGetDoc(window._fbDoc(window._db, colTenant('sesiones'), sid)).then(function(snap){
+        var existe = (snap && typeof snap.exists==='function') ? snap.exists() : !!(snap&&snap.exists);
+        if(existe){
+          window._segSesionConfirmada=true;
+          if(window._fbUpdateDoc) window._fbUpdateDoc(window._fbDoc(window._db, colTenant('sesiones'), sid), { ultimaActividad: Date.now() }).catch(function(){});
+        } else if(window._segSesionConfirmada){
+          toLogin('timeout'); /* doc borrado = sesión revocada en otro dispositivo */
+        } else if(window._fbSetDoc){
+          var u=(window.SGCE_SESSION&&window.SGCE_SESSION.user)||{};
+          window._fbSetDoc(window._fbDoc(window._db, colTenant('sesiones'), sid), { uid:u.uid||'', email:u.email||'', nombre:u.nombre||'', device:(navigator.userAgent||'').slice(0,300), inicio:Date.now(), ultimaActividad:Date.now() }).then(function(){ window._segSesionConfirmada=true; }).catch(function(){});
+        }
+      }).catch(function(){});
+    }catch(e){}
+  }
+  setTimeout(function(){ if(window._fbReady) heartbeat(); }, 8000);
+  setInterval(function(){ if(window._fbReady) heartbeat(); }, 120000);
+})();
 </script>
 </body>
 </html>
