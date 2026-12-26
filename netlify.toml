@@ -118,6 +118,18 @@
   status = 200
   force  = true
 
+# ── Centro de Privacidad (Ley 21.719): URL limpia + backend ──
+[[redirects]]
+  from   = "/privacidad"
+  to     = "/privacidad.html"
+  status = 200
+
+[[redirects]]
+  from   = "/api/privacidad"
+  to     = "/.netlify/functions/privacidad"
+  status = 200
+  force  = true
+
 # ── Transcripción pagada (diarización): solo interno ──
 [[redirects]]
   from   = "/api/transcripcion-pagada"
@@ -292,6 +304,13 @@
 
 [[headers]]
   for = "/.netlify/functions/cambio-de-ano"
+  [headers.values]
+    Access-Control-Allow-Origin  = "*"
+    Access-Control-Allow-Methods = "POST, OPTIONS"
+    Access-Control-Allow-Headers = "Content-Type"
+
+[[headers]]
+  for = "/.netlify/functions/privacidad"
   [headers.values]
     Access-Control-Allow-Origin  = "*"
     Access-Control-Allow-Methods = "POST, OPTIONS"
