@@ -1689,6 +1689,13 @@ tr:hover td{background:var(--crema);background:color-mix(in srgb,var(--color-pri
           <span style="font-size:2rem;line-height:1">💳</span>
           <span style="font-size:.82rem;font-weight:700;color:#1a6a3a;line-height:1.2">Administrar<br>Suscripción</span>
         </button>
+        <button id="cfgHomeBtn-privacidad" onclick="cfgTab('privacidad')"
+          style="background:linear-gradient(135deg,#fff 60%,#eef2fb);border:2px solid #9bb4e0;border-radius:14px;padding:1.2rem .8rem;cursor:pointer;text-align:center;transition:all .18s;box-shadow:0 2px 8px rgba(0,0,0,.07);display:none;flex-direction:column;align-items:center;gap:.55rem"
+          onmouseover="this.style.boxShadow='0 4px 16px rgba(60,90,160,.18)';this.style.borderColor='#4a6abf'"
+          onmouseout="this.style.boxShadow='0 2px 8px rgba(0,0,0,.07)';this.style.borderColor='#9bb4e0'">
+          <span style="font-size:2rem;line-height:1">🔐</span>
+          <span style="font-size:.82rem;font-weight:700;color:#2a3f6a;line-height:1.2">Privacidad y<br>consentimiento</span>
+        </button>
 
         <button id="cfgHomeBtn-configAnotaciones" onclick="cfgTab('configAnotaciones')"
           style="background:linear-gradient(135deg,#fff 60%,#eef4fd);border:2px solid #a8c4f8;border-radius:14px;padding:1.2rem .8rem;cursor:pointer;text-align:center;transition:all .18s;box-shadow:0 2px 8px rgba(0,0,0,.07);display:flex;flex-direction:column;align-items:center;gap:.55rem"
@@ -2459,6 +2466,76 @@ tr:hover td{background:var(--crema);background:color-mix(in srgb,var(--color-pri
           El pago se procesa de forma segura con Mercado Pago. La fecha de renovación
           la actualiza el administrador de la plataforma una vez confirmado el pago.
         </p>
+      </div>
+    </div>
+
+    <div id="cfgSec-privacidad" style="display:none">
+      <div style="max-width:720px;margin:0 auto">
+        <p style="font-size:.84rem;color:#39527a;line-height:1.6;background:#eef2fb;border:1px solid #c9d6ef;border-radius:10px;padding:.8rem 1rem">
+          🔐 Configura la <strong>política de privacidad</strong> de tu colegio (Ley 21.719) y gestiona el <strong>consentimiento de los apoderados</strong>. Tú eres el responsable del tratamiento; valida el texto con tu asesoría legal.
+        </p>
+
+        <h3 style="color:var(--verde);font-size:1rem;margin:1.2rem 0 .5rem">1. Política de privacidad</h3>
+        <textarea id="priv-politica" rows="14" style="width:100%;padding:.8rem;border:1.5px solid var(--crema-dark);border-radius:10px;font-family:inherit;font-size:.85rem;line-height:1.5;resize:vertical"></textarea>
+        <div style="font-size:.76rem;color:#888;margin-top:.3rem">Usa <code>## </code> al inicio de una línea para un subtítulo. Esta política se muestra en <strong>tucolegio.bitacorapp.cl/privacidad</strong>.</div>
+
+        <h3 style="color:var(--verde);font-size:1rem;margin:1.4rem 0 .5rem">2. Propósitos que piden consentimiento</h3>
+        <div id="priv-propositos"></div>
+
+        <h3 style="color:var(--verde);font-size:1rem;margin:1.4rem 0 .5rem">3. Contacto de privacidad</h3>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <input id="priv-contacto-nombre" placeholder="Nombre / cargo" style="flex:1;min-width:180px;padding:.6rem .7rem;border:1.5px solid var(--crema-dark);border-radius:9px;font-family:inherit">
+          <input id="priv-contacto-email" placeholder="correo@colegio.cl" style="flex:1;min-width:180px;padding:.6rem .7rem;border:1.5px solid var(--crema-dark);border-radius:9px;font-family:inherit">
+        </div>
+
+        <div style="display:flex;gap:.6rem;align-items:center;margin-top:1.1rem">
+          <button onclick="privGuardar()" style="background:var(--verde);color:#fff;border:none;border-radius:9px;padding:.7rem 1.3rem;font-weight:700;cursor:pointer;font-family:inherit">💾 Publicar política</button>
+          <span id="priv-guardar-msg" style="font-size:.8rem;color:#888"></span>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--crema-dark);margin:1.6rem 0">
+
+        <h3 style="color:var(--verde);font-size:1rem;margin:0 0 .5rem">4. Enlaces de consentimiento (por curso)</h3>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+          <select id="priv-curso-sel" style="padding:.55rem .7rem;border:1.5px solid var(--crema-dark);border-radius:9px;font-family:inherit"></select>
+          <button onclick="privGenerarCurso()" style="background:#2a3f6a;color:#fff;border:none;border-radius:9px;padding:.6rem 1rem;font-weight:700;cursor:pointer;font-family:inherit">🔗 Generar enlaces del curso</button>
+        </div>
+        <div id="priv-enlaces" style="margin-top:.9rem"></div>
+
+        <hr style="border:none;border-top:1px solid var(--crema-dark);margin:1.6rem 0">
+
+        <h3 style="color:var(--verde);font-size:1rem;margin:0 0 .5rem">5. Estado de consentimientos
+          <button onclick="privRenderEstado(true)" style="background:none;border:1px solid var(--crema-dark);border-radius:7px;padding:.25rem .6rem;font-size:.76rem;cursor:pointer;margin-left:.5rem;font-family:inherit">↻ Actualizar</button>
+        </h3>
+        <div id="priv-estado" style="margin-top:.4rem"></div>
+
+        <hr style="border:none;border-top:1px solid var(--crema-dark);margin:1.6rem 0">
+
+        <h3 style="color:var(--verde);font-size:1rem;margin:0 0 .5rem">6. Solicitudes de derechos (ARSOP)
+          <button onclick="privRenderSolicitudes(true)" style="background:none;border:1px solid var(--crema-dark);border-radius:7px;padding:.25rem .6rem;font-size:.76rem;cursor:pointer;margin-left:.5rem;font-family:inherit">↻ Actualizar</button>
+        </h3>
+        <p style="font-size:.78rem;color:#888;margin-bottom:.5rem">Solicitudes de acceso, rectificación, supresión, oposición, portabilidad o bloqueo enviadas por los apoderados. Para portabilidad/supresión usa las herramientas de exportación y supresión por estudiante.</p>
+        <div id="priv-solicitudes"></div>
+
+        <hr style="border:none;border-top:1px solid var(--crema-dark);margin:1.6rem 0">
+
+        <h3 style="color:var(--verde);font-size:1rem;margin:0 0 .5rem">7. Portabilidad y supresión por estudiante</h3>
+        <p style="font-size:.78rem;color:#888;margin-bottom:.5rem">Exporta todos los datos de un estudiante (portabilidad / acceso) o anonimízalos (derecho a supresión). Conserva lo que la ley te obligue.</p>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.6rem">
+          <select id="priv-ps-curso" onchange="privPsCurso()" style="padding:.55rem .7rem;border:1.5px solid var(--crema-dark);border-radius:9px;font-family:inherit"></select>
+          <select id="priv-ps-est" style="padding:.55rem .7rem;border:1.5px solid var(--crema-dark);border-radius:9px;font-family:inherit;min-width:180px"><option value="">— Estudiante —</option></select>
+        </div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button onclick="privExportarEstudiante()" style="background:#2a3f6a;color:#fff;border:none;border-radius:9px;padding:.6rem 1rem;font-weight:700;cursor:pointer;font-family:inherit">⬇️ Exportar datos (JSON)</button>
+          <button onclick="privAnonimizarEstudiante()" style="background:#fff;color:#b23b3b;border:1.5px solid #e0b4b4;border-radius:9px;padding:.6rem 1rem;font-weight:700;cursor:pointer;font-family:inherit">🚫 Anonimizar datos (irreversible)</button>
+        </div>
+        <div id="priv-ps-msg" style="font-size:.82rem;color:#555;margin-top:.5rem"></div>
+
+        <div style="margin-top:1.2rem">
+          <label style="font-size:.84rem;color:var(--gris)">Política de retención: conservar los datos hasta
+            <input id="priv-retencion" type="number" min="0" max="20" style="width:60px;padding:.3rem;border:1.5px solid var(--crema-dark);border-radius:7px;font-family:inherit"> año(s) tras el egreso del estudiante (se guarda con la política).
+          </label>
+        </div>
       </div>
     </div>
 
@@ -3308,7 +3385,252 @@ var _CFG_TAB_TITULOS = {
   configAnotaciones: '🔔 Configuración de anotaciones',
   configCursos: '📋 Configuración de cursos',
   estadoUsuarios: '🟢 Estado de los Usuarios',
+  privacidad: '🔐 Privacidad y consentimiento',
 };
+
+/* ══════════════════════════════════════════════════
+   CENTRO DE PRIVACIDAD (Ley 21.719) — defaults
+═══════════════════════════════════════════════════ */
+var PRIVACIDAD_PROPOSITOS_DEFAULT = [
+  { id:'comunicaciones',     nombre:'Comunicaciones y avisos',              desc:'Enviar comunicaciones no obligatorias al apoderado.' },
+  { id:'curso_apoderados',   nombre:'Cursos y formación para apoderados',   desc:'Invitar y registrar la participación en cursos para apoderados.' },
+  { id:'tarjeta_convivencia',nombre:'Tarjeta de Convivencia',              desc:'Participar en la economía escolar de premios y reconocimientos.' },
+  { id:'uso_imagen',         nombre:'Uso de imagen',                        desc:'Uso de fotografías o imagen del estudiante en medios del colegio.' },
+  { id:'sensibles_menor16',  nombre:'Datos sensibles (menores de 16)',      desc:'Tratamiento de datos sensibles del estudiante menor de 16 años, cuando sea necesario para su acompañamiento.' },
+];
+function privPoliticaDefault(nombreColegio){
+  var C = nombreColegio || 'el colegio';
+  return [
+    '## Política de Privacidad de ' + C,
+    'Esta política explica cómo ' + C + ' (el "responsable") trata los datos personales de estudiantes y apoderados en BitácoraApp, conforme a la Ley N° 21.719. BitácoraApp actúa como "encargado del tratamiento", procesando los datos por cuenta y bajo instrucciones del colegio.',
+    '',
+    '## Qué datos tratamos',
+    'Datos de identificación del estudiante y su apoderado, y datos de convivencia escolar: anotaciones, mediaciones, entrevistas, compromisos, citaciones, suspensiones, denuncias, asistencia y los documentos asociados. Cuando es necesario para el acompañamiento, se tratan datos sensibles (por ejemplo, de salud o psicosociales) con especial resguardo.',
+    '',
+    '## Para qué y con qué base legal',
+    'La mayor parte de estos datos se tratan para cumplir la función educativa y las obligaciones legales de convivencia escolar (entre otras, el Reglamento Interno de Convivencia Escolar). Para esos fines no se requiere tu consentimiento, pero te informamos de ellos. Otros tratamientos son opcionales y se realizan solo con tu consentimiento.',
+    '',
+    '## Quién accede',
+    'Acceden los funcionarios del colegio según su rol (por ejemplo, profesor jefe, inspector, encargado de convivencia, dirección), bajo deber de confidencialidad. Los datos sensibles tienen acceso restringido.',
+    '',
+    '## Proveedores y transferencias internacionales',
+    'Para prestar el servicio usamos proveedores que pueden tratar datos fuera de Chile: Google/Firebase (infraestructura y almacenamiento), AssemblyAI y Groq (transcripción de voz — el audio puede procesarse en el extranjero), Netlify (hosting y funciones) y Mercado Pago (pagos). Se adoptan resguardos para estas transferencias.',
+    '',
+    '## Cuánto conservamos los datos',
+    'Conservamos los datos mientras dure la relación educativa y por los plazos que la ley exija. Al cierre del año escolar los registros se archivan, y se suprimen o anonimizan según la política de retención del colegio.',
+    '',
+    '## Tus derechos',
+    'Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, portabilidad y bloqueo respecto de los datos del estudiante que representas. Para ejercerlos, contacta al colegio por los medios indicados al final de esta política.',
+    '',
+    '## Datos de niños, niñas y adolescentes',
+    'El tratamiento de datos de NNA se realiza atendiendo a su interés superior y a su autonomía progresiva. Para estudiantes menores de 14 años, y para datos sensibles de menores de 16, se requiere el consentimiento del apoderado o representante legal.',
+    '',
+    '## Seguridad y brechas',
+    'Aplicamos medidas de seguridad técnicas y organizativas. Ante una vulneración que afecte tus datos, el colegio y BitácoraApp actúan conforme a la normativa, incluyendo la notificación cuando corresponda.',
+    '',
+    '## Cambios a esta política',
+    'Si actualizamos esta política, publicaremos una nueva versión. Los consentimientos quedan ligados a la versión que aceptaste.'
+  ].join('\n');
+}
+
+function privEsc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function privGenToken(){ var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; function b(n){var s='';for(var i=0;i<n;i++)s+=c[Math.floor(Math.random()*c.length)];return s;} return 'CON-'+b(4)+'-'+b(4); }
+function _privNomina(){ return window.ESTUDIANTES_TENANT||(typeof ESTUDIANTES!=='undefined'?ESTUDIANTES:[])||[]; }
+function _privClave(e){ return (typeof asisClaveEst==='function')?asisClaveEst(e):((e.run||e.nombre||'').toLowerCase()); }
+
+function privInicializar(){
+  var t=window.currentTenant||{}; var priv=t.privacidad||{};
+  var ta=document.getElementById('priv-politica'); if(ta) ta.value = priv.politicaTexto || privPoliticaDefault(t.nombre||t.nombreColegio||t.colegio||'');
+  window._PRIV_PROPS = (priv.propositos&&priv.propositos.length)?JSON.parse(JSON.stringify(priv.propositos)):JSON.parse(JSON.stringify(PRIVACIDAD_PROPOSITOS_DEFAULT));
+  privRenderPropositos();
+  var cn=document.getElementById('priv-contacto-nombre'); if(cn) cn.value=(priv.contacto&&priv.contacto.nombre)||'';
+  var ce=document.getElementById('priv-contacto-email'); if(ce) ce.value=(priv.contacto&&priv.contacto.email)||'';
+  var set={},arr=[]; _privNomina().forEach(function(e){var c=(e.curso||'').trim(); if(c&&!set[c]){set[c]=1;arr.push(c);}}); arr.sort();
+  var opcionesCurso='<option value="">— Elige un curso —</option>'+arr.map(function(c){return '<option value="'+privEsc(c)+'">'+privEsc(c)+'</option>';}).join('');
+  var sel=document.getElementById('priv-curso-sel'); if(sel) sel.innerHTML=opcionesCurso;
+  var selps=document.getElementById('priv-ps-curso'); if(selps) selps.innerHTML=opcionesCurso;
+  var estps=document.getElementById('priv-ps-est'); if(estps) estps.innerHTML='<option value="">— Estudiante —</option>';
+  var ret=document.getElementById('priv-retencion'); if(ret) ret.value=(priv.retencionAnios!=null?priv.retencionAnios:'');
+  var en=document.getElementById('priv-enlaces'); if(en) en.innerHTML='';
+  var pm=document.getElementById('priv-ps-msg'); if(pm) pm.textContent='';
+  var m=document.getElementById('priv-guardar-msg'); if(m) m.textContent= priv.publicada ? ('Publicada · v'+(priv.politicaVersion||1)) : 'Sin publicar';
+  privRenderEstado(false);
+  privRenderSolicitudes(false);
+}
+var PRIV_DER_NOMBRE={acceso:'Acceso',rectificacion:'Rectificación',supresion:'Supresión',oposicion:'Oposición',portabilidad:'Portabilidad',bloqueo:'Bloqueo'};
+var PRIV_DER_ESTADO={pendiente:'⏳ Pendiente',en_proceso:'🔄 En proceso',respondida:'✅ Respondida',rechazada:'⛔ Rechazada'};
+function privRenderSolicitudes(forzar){
+  var cont=document.getElementById('priv-solicitudes'); if(!cont) return;
+  if(!window._fbReady||!window._db||!window._fbGetDocs){ cont.innerHTML='<div style="color:#888;font-size:.82rem">Sin conexión.</div>'; return; }
+  cont.innerHTML='<div style="color:#888;font-size:.82rem">Cargando…</div>';
+  window._fbGetDocs(window._fbCollection(window._db, colTenant('solicitudes_derechos'))).then(function(snap){
+    var arr=[]; snap.forEach(function(d){ var r=d.data()||{}; r._id=d.id; arr.push(r); });
+    if(!arr.length){ cont.innerHTML='<div style="color:#888;font-size:.82rem">No hay solicitudes de derechos.</div>'; return; }
+    arr.sort(function(a,b){ var o={pendiente:0,en_proceso:1,respondida:2,rechazada:3}; var da=o[a.estado]||0, db=o[b.estado]||0; if(da!==db) return da-db; return (b.fecha||0)-(a.fecha||0); });
+    cont.innerHTML=arr.map(function(r){
+      var f=r.fecha?new Date(r.fecha).toLocaleDateString('es-CL'):'';
+      var dias=r.fecha?Math.floor((Date.now()-r.fecha)/86400000):0;
+      var pend=(r.estado==='pendiente'||r.estado==='en_proceso');
+      return '<div style="border:1px solid #e3e3e3;border-radius:10px;padding:.7rem .8rem;margin-bottom:.5rem">'
+        +'<div style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap"><strong>'+privEsc(PRIV_DER_NOMBRE[r.tipo]||r.tipo)+'</strong><span style="font-size:.78rem;color:#555">'+(PRIV_DER_ESTADO[r.estado]||r.estado)+'</span></div>'
+        +'<div style="font-size:.82rem;color:#555;margin:.2rem 0">'+privEsc(r.apoderadoNombre||'(apoderado)')+' · '+privEsc(r.estudianteNombre||'')+' · '+f+(pend?(' · hace '+dias+' días'):'')+'</div>'
+        +(r.detalle?'<div style="font-size:.84rem;background:#fafafa;border-radius:8px;padding:.4rem .6rem;margin:.3rem 0">'+privEsc(r.detalle)+'</div>':'')
+        +(r.respuesta?'<div style="font-size:.82rem;color:var(--verde);margin:.3rem 0">↳ '+privEsc(r.respuesta)+'</div>':'')
+        +(pend?('<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem">'
+            +'<button onclick="privResponderSolicitud(\''+r._id+'\',\'en_proceso\')" style="font-size:.76rem;border:1px solid #c9d6ef;background:#eef2fb;border-radius:6px;padding:.3rem .6rem;cursor:pointer;font-family:inherit">En proceso</button>'
+            +'<button onclick="privResponderSolicitud(\''+r._id+'\',\'respondida\')" style="font-size:.76rem;border:1px solid #a8d8bf;background:#e8f5ee;border-radius:6px;padding:.3rem .6rem;cursor:pointer;font-family:inherit">Marcar respondida</button>'
+            +'<button onclick="privResponderSolicitud(\''+r._id+'\',\'rechazada\')" style="font-size:.76rem;border:1px solid #e0b4b4;background:#fdecea;border-radius:6px;padding:.3rem .6rem;cursor:pointer;font-family:inherit">Rechazar</button>'
+          +'</div>'):'')
+        +'</div>';
+    }).join('');
+  }).catch(function(){ cont.innerHTML='<div style="color:#c0392b;font-size:.82rem">No se pudo cargar.</div>'; });
+}
+function privResponderSolicitud(id, estado){
+  if(!window._fbReady||!window._db||!window._fbUpdateDoc){ toast('❌ Sin conexión'); return; }
+  var nota=prompt('Nota de respuesta para el registro (opcional):','')||'';
+  window._fbUpdateDoc(window._fbDoc(window._db, colTenant('solicitudes_derechos'), id), { estado:estado, respuesta:nota, respondidaEn:Date.now() }).then(function(){
+    toast('✅ Solicitud actualizada'); privRenderSolicitudes(true);
+  }).catch(function(){ toast('❌ No se pudo actualizar'); });
+}
+
+/* ── Portabilidad y supresión por estudiante ── */
+var PRIV_COLS_ESTUDIANTE = ['anotaciones','mediaciones','suspensiones','condicionalidades','citaciones','compromisos','denuncias','protocolos','casos','aula_segura','derivaciones','informes','expedientes','bitacoras','reuniones_coord','asistencia','evaluacion_respuestas','descargos_suspension','apoderados_curso','formacion_rendidos','consentimientos','solicitudes_derechos','privacidad_tokens','tc_tarjetas','test_aplicaciones'];
+var PRIV_PII_CAMPOS = ['estudiante','estudianteNombre','nombre','run','estudianteRun','rut','apoderado','apoderadoNombre','apoderadoRut','emailApoderado','telefono','padre','madre','telefonoPadre','telefonoMadre'];
+function _privEstSel(){
+  var sel=document.getElementById('priv-ps-est'); if(!sel||!sel.value) return null;
+  var ests=_privNomina(); var key=sel.value;
+  return ests.find(function(e){ return _privClave(e)===key; }) || null;
+}
+function privPsCurso(){
+  var curso=(document.getElementById('priv-ps-curso')||{}).value||'';
+  var sel=document.getElementById('priv-ps-est'); if(!sel) return;
+  var ests=_privNomina().filter(function(e){return (e.curso||'')===curso;}).slice().sort(function(a,b){return (a.nombre||'').localeCompare(b.nombre||'');});
+  sel.innerHTML='<option value="">— Estudiante —</option>'+ests.map(function(e){return '<option value="'+privEsc(_privClave(e))+'">'+privEsc(e.nombre||'')+'</option>';}).join('');
+}
+function _privIds(e){ return { run:(e.run||'').trim(), clave:_privClave(e), nombre:(e.nombre||'').trim() }; }
+function _privMatchBroad(d, ids){
+  if(!d) return false;
+  if(ids.clave && (d.estudianteClave===ids.clave || d.clave===ids.clave)) return true;
+  if(ids.run && (d.run===ids.run || d.estudianteRun===ids.run || d.apoderadoRut===ids.run)) return true;
+  if(ids.nombre && (d.estudiante===ids.nombre || d.estudianteNombre===ids.nombre || d.nombre===ids.nombre)) return true;
+  if(ids.run && ids.run.length>=8){ try{ if(JSON.stringify(d).indexOf(ids.run)>=0) return true; }catch(e){} }
+  return false;
+}
+function _privMatchEstricto(d, ids){
+  if(!d) return false;
+  if(ids.clave && (d.estudianteClave===ids.clave || d.clave===ids.clave)) return true;
+  if(ids.run && (d.run===ids.run || d.estudianteRun===ids.run)) return true;
+  if(ids.nombre && (d.estudiante===ids.nombre || d.estudianteNombre===ids.nombre || d.nombre===ids.nombre)) return true;
+  return false;
+}
+function privExportarEstudiante(){
+  var e=_privEstSel(); if(!e){ toast('Elige un estudiante'); return; }
+  if(!window._fbReady||!window._db||!window._fbGetDocs){ toast('❌ Sin conexión'); return; }
+  var ids=_privIds(e); var msg=document.getElementById('priv-ps-msg');
+  msg.textContent='Recopilando datos…';
+  var out={ estudiante:{nombre:e.nombre, run:e.run, curso:e.curso}, generado:new Date().toISOString(), colegio:(window.currentTenant&&window.currentTenant.nombre)||'', colecciones:{} };
+  var pend=PRIV_COLS_ESTUDIANTE.length, total=0;
+  PRIV_COLS_ESTUDIANTE.forEach(function(col){
+    window._fbGetDocs(window._fbCollection(window._db, colTenant(col))).then(function(snap){
+      var filas=[]; snap.forEach(function(doc){ var d=doc.data()||{}; if(_privMatchBroad(d, ids)){ d._id=doc.id; filas.push(d); } });
+      if(filas.length){ out.colecciones[col]=filas; total+=filas.length; }
+    }).catch(function(){}).then(function(){
+      if(--pend===0){
+        msg.textContent='Exportados '+total+' registros en '+Object.keys(out.colecciones).length+' colecciones.';
+        var blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+        var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+        a.download='datos_'+(e.nombre||'estudiante').replace(/[^a-zA-Z0-9]+/g,'_')+'.json'; a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+      }
+    });
+  });
+}
+function privAnonimizarEstudiante(){
+  var e=_privEstSel(); if(!e){ toast('Elige un estudiante'); return; }
+  if(!window._fbReady||!window._db||!window._fbUpdateDoc||!window._fbGetDocs){ toast('❌ Sin conexión'); return; }
+  var ids=_privIds(e);
+  if(!confirm('⚠️ Vas a ANONIMIZAR los datos de '+(e.nombre||'')+' en todos los módulos. Es IRREVERSIBLE. Conserva lo que la ley te obligue. Te recomendamos exportar primero.\n\n¿Continuar?')) return;
+  var conf=prompt('Para confirmar, escribe el nombre completo del estudiante:','');
+  if((conf||'').trim()!==(e.nombre||'').trim()){ toast('El nombre no coincide. Cancelado.'); return; }
+  var msg=document.getElementById('priv-ps-msg'); msg.textContent='Anonimizando…';
+  var pend=PRIV_COLS_ESTUDIANTE.length, cambiados=0;
+  PRIV_COLS_ESTUDIANTE.forEach(function(col){
+    window._fbGetDocs(window._fbCollection(window._db, colTenant(col))).then(function(snap){
+      var ops=[];
+      snap.forEach(function(doc){
+        var d=doc.data()||{}; if(!_privMatchEstricto(d, ids)) return;
+        var patch={}; PRIV_PII_CAMPOS.forEach(function(k){ if(k in d && d[k]!=null && d[k]!==''){ patch[k]=(k==='estudiante'||k==='estudianteNombre'||k==='nombre')?'[suprimido]':''; } });
+        patch._anonimizado=true; patch._anonimizadoEn=Date.now();
+        ops.push(window._fbUpdateDoc(window._fbDoc(window._db, colTenant(col), doc.id), patch).then(function(){cambiados++;}).catch(function(){}));
+      });
+      return Promise.all(ops);
+    }).catch(function(){}).then(function(){
+      if(--pend===0){ msg.textContent='✅ Anonimización lista: '+cambiados+' registros actualizados.'; toast('✅ Datos anonimizados ('+cambiados+')'); }
+    });
+  });
+}
+function privRenderPropositos(){
+  var cont=document.getElementById('priv-propositos'); if(!cont) return;
+  var props=window._PRIV_PROPS||[];
+  cont.innerHTML=props.map(function(p,i){
+    return '<div style="border:1px solid #e3e3e3;border-radius:10px;padding:.6rem .8rem;margin-bottom:.5rem">'
+      +'<input value="'+privEsc(p.nombre)+'" oninput="window._PRIV_PROPS['+i+'].nombre=this.value" style="width:100%;font-weight:700;color:var(--verde);border:none;border-bottom:1px solid #eee;padding:.2rem 0;font-family:inherit">'
+      +'<textarea rows="2" oninput="window._PRIV_PROPS['+i+'].desc=this.value" style="width:100%;border:none;color:#666;font-size:.84rem;font-family:inherit;resize:vertical;margin-top:.3rem">'+privEsc(p.desc)+'</textarea>'
+      +'</div>';
+  }).join('');
+}
+function privGuardar(){
+  if(!window._fbReady||!window._db||!window._fbUpdateDoc){ toast('❌ Sin conexión a base de datos'); return; }
+  var t=window.currentTenant||{}; var prev=(t.privacidad&&t.privacidad.politicaVersion)||0;
+  var _ret=parseInt((document.getElementById('priv-retencion')||{}).value,10);
+  var priv={ politicaTexto:(document.getElementById('priv-politica').value||''), politicaVersion:prev+1, propositos:(window._PRIV_PROPS||PRIVACIDAD_PROPOSITOS_DEFAULT), contacto:{nombre:(document.getElementById('priv-contacto-nombre').value||''), email:(document.getElementById('priv-contacto-email').value||'')}, retencionAnios:(isNaN(_ret)?null:_ret), publicada:true, actualizada:Date.now() };
+  window._fbUpdateDoc(window._fbDoc(window._db,'tenants',window.currentTenantId),{ privacidad:priv, updatedAt:Date.now() }).then(function(){
+    if(!window.currentTenant) window.currentTenant={}; window.currentTenant.privacidad=priv;
+    var m=document.getElementById('priv-guardar-msg'); if(m) m.textContent='✅ Publicada · v'+priv.politicaVersion;
+    toast('✅ Política publicada (v'+priv.politicaVersion+')');
+  }).catch(function(){ toast('❌ No se pudo guardar la política'); });
+}
+function privGenerarCurso(){
+  var curso=(document.getElementById('priv-curso-sel')||{}).value||'';
+  if(!curso){ toast('Elige un curso'); return; }
+  if(!window._fbReady||!window._db||!window._fbSetDoc){ toast('❌ Sin conexión a base de datos'); return; }
+  var anio=new Date().getFullYear();
+  var ests=_privNomina().filter(function(e){return (e.curso||'')===curso;});
+  if(!ests.length){ toast('Ese curso no tiene estudiantes'); return; }
+  var host=location.origin, filas=[], pend=ests.length;
+  toast('Generando enlaces…');
+  ests.forEach(function(e){
+    var tok=privGenToken();
+    var rec={ estudianteClave:_privClave(e), estudianteNombre:(e.nombre||''), apoderadoNombre:(e.apoderado||''), apoderadoRut:(e.run||''), anio:anio, creada:Date.now() };
+    window._fbSetDoc(window._fbDoc(window._db, colTenant('privacidad_tokens'), tok), rec).then(function(){
+      filas.push({nombre:e.nombre, url:host+'/privacidad?c='+tok});
+      if(--pend===0) privPintarEnlaces(curso, filas);
+    }).catch(function(){ if(--pend===0) privPintarEnlaces(curso, filas); });
+  });
+}
+function privPintarEnlaces(curso, filas){
+  var cont=document.getElementById('priv-enlaces'); if(!cont) return;
+  filas.sort(function(a,b){return (a.nombre||'').localeCompare(b.nombre||'');});
+  cont.innerHTML='<div style="font-weight:700;margin-bottom:.4rem">Enlaces '+privEsc(curso)+' ('+filas.length+')</div>'
+    + filas.map(function(f){ return '<div style="display:flex;gap:.5rem;align-items:center;padding:.3rem 0;border-bottom:1px solid #f0f0f0"><span style="min-width:150px;font-size:.8rem">'+privEsc(f.nombre||'')+'</span><input readonly value="'+privEsc(f.url)+'" onclick="this.select()" style="flex:1;font-size:.74rem;padding:.3rem;border:1px solid #ddd;border-radius:6px"></div>'; }).join('')
+    + '<div style="font-size:.74rem;color:#888;margin-top:.5rem">Comparte cada enlace con el apoderado correspondiente. Podrá otorgar o revocar su consentimiento.</div>';
+}
+function privRenderEstado(forzar){
+  var cont=document.getElementById('priv-estado'); if(!cont) return;
+  if(!window._fbReady||!window._db||!window._fbGetDocs){ cont.innerHTML='<div style="color:#888;font-size:.82rem">Sin conexión.</div>'; return; }
+  cont.innerHTML='<div style="color:#888;font-size:.82rem">Cargando…</div>';
+  window._fbGetDocs(window._fbCollection(window._db, colTenant('consentimientos'))).then(function(snap){
+    var ult={}; snap.forEach(function(d){ var r=d.data()||{}; var k=r.token||d.id; if(!ult[k]||(r.fecha||0)>(ult[k].fecha||0)) ult[k]=r; });
+    var arr=Object.keys(ult).map(function(k){return ult[k];});
+    if(!arr.length){ cont.innerHTML='<div style="color:#888;font-size:.82rem">Aún no hay consentimientos registrados.</div>'; return; }
+    arr.sort(function(a,b){return (b.fecha||0)-(a.fecha||0);});
+    cont.innerHTML='<div style="font-size:.8rem">'+arr.map(function(r){
+      var props=r.propositos||{}; var si=Object.keys(props).filter(function(k){return props[k];}).length; var tot=Object.keys(props).length;
+      var f=r.fecha?new Date(r.fecha).toLocaleDateString('es-CL'):'';
+      return '<div style="display:flex;justify-content:space-between;gap:.6rem;padding:.4rem 0;border-bottom:1px solid #f0f0f0"><span>'+privEsc(r.apoderadoNombre||'(apoderado)')+' · '+privEsc(String(r.anio||''))+'</span><span style="color:#555">'+si+'/'+tot+' propósitos · '+f+'</span></div>';
+    }).join('')+'</div>';
+  }).catch(function(){ cont.innerHTML='<div style="color:#c0392b;font-size:.82rem">No se pudo cargar.</div>'; });
+}
 
 function cfgAnotNotifInicializar(){
   var t = window.currentTenant || {};
@@ -3571,7 +3893,7 @@ function cfgTab(t) {
   var titulo = document.getElementById('cfg-seccion-titulo');
 
   /* Ocultar todas las secciones */
-  ['firebase','estudiantes','funcionarios','faltas','usuarios','personalizar','planillas','protPersonalizar','addEstudiante','addFuncionario','denuncias','editEstudiante','editFuncionario','suscripcion','configAnotaciones','configCursos','estadoUsuarios'].forEach(function(id) {
+  ['firebase','estudiantes','funcionarios','faltas','usuarios','personalizar','planillas','protPersonalizar','addEstudiante','addFuncionario','denuncias','editEstudiante','editFuncionario','suscripcion','configAnotaciones','configCursos','estadoUsuarios','privacidad'].forEach(function(id) {
     var sec = document.getElementById('cfgSec-' + id);
     if (sec) sec.style.display = 'none';
   });
@@ -3607,6 +3929,7 @@ function cfgTab(t) {
   if (t === 'configAnotaciones') cfgAnotNotifInicializar();
   if (t === 'configCursos') cfgCursosInicializar();
   if (t === 'estadoUsuarios') cfgEstadoUsrInicializar();
+  if (t === 'privacidad') privInicializar();
 }
 
 /* ══════════════════════════════════════════════════
@@ -25696,10 +26019,11 @@ if(document.readyState!=='loading'){
 
 <!-- Exponer where y getDocs desde el módulo Firebase -->
 <script type="module">
-import { where, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+import { where, getDocs, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 window._fbWhere   = where;
 window._fbGetDocs = getDocs;
 window._fbGetDoc  = getDoc;
+window._fbSetDoc  = setDoc;
 </script>
 <script>
 /* ══════════════════════════════════════════════════════════════════
@@ -30827,6 +31151,8 @@ function renderUI() {
     if (edFunBtn) edFunBtn.style.display = 'flex';
     var suscBtn = document.getElementById('cfgHomeBtn-suscripcion');
     if (suscBtn) suscBtn.style.display = 'flex';
+    var privBtn = document.getElementById('cfgHomeBtn-privacidad');
+    if (privBtn) privBtn.style.display = 'flex';
     console.info('[SGCE/renderUI] ADMIN — todo del tenant visible + ver_configuracion');
     return;
   }
@@ -30862,6 +31188,8 @@ function renderUI() {
   if (edFunBtnN) edFunBtnN.style.display = 'none';
   var suscBtnN = document.getElementById('cfgHomeBtn-suscripcion');
   if (suscBtnN) suscBtnN.style.display = 'none';
+  var privBtnN = document.getElementById('cfgHomeBtn-privacidad');
+  if (privBtnN) privBtnN.style.display = 'none';
 
   var rolDef = SGCE_RBAC[rolClave];
   if (!rolDef) {

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacidad y consentimiento</title>
+<style>
+  :root{
+    --acento:#2e5e3e; --acento-2:#3e7a52; --crema:#f5f5f0; --texto:#1f2d1f; --gris:#6a736a;
+    --borde:#e6e6df; --blanco:#fff; --naranja:#e07b27;
+    --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--crema);color:var(--texto);line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:1.2rem 1.1rem 4rem}
+  .brand{display:flex;align-items:center;gap:.7rem;padding:1rem 0 .4rem}
+  .brand img{height:42px;max-width:150px;object-fit:contain;display:none}
+  .brand .nom{font-weight:700;font-size:1.05rem;color:var(--acento)}
+  .card{background:var(--blanco);border:1px solid var(--borde);border-radius:18px;padding:1.5rem;margin-top:1rem;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  h1{font-size:1.5rem;letter-spacing:-.01em;margin-bottom:.3rem}
+  h2.sec{font-size:1.08rem;color:var(--acento);margin:1.3rem 0 .3rem;letter-spacing:-.01em}
+  p.par{margin:.5rem 0;color:#333}
+  .sub{color:var(--gris);font-size:.92rem}
+  .pill{display:inline-block;background:#eef3ea;color:var(--acento);border-radius:999px;padding:.2rem .7rem;font-size:.76rem;font-weight:700;margin-top:.4rem}
+  .prop{display:flex;align-items:flex-start;gap:.8rem;border:1px solid var(--borde);border-radius:14px;padding:.9rem 1rem;margin:.6rem 0;background:var(--blanco)}
+  .prop .txt{flex:1}
+  .prop .pn{font-weight:700;color:var(--acento)}
+  .prop .pd{font-size:.88rem;color:#555;margin-top:.15rem}
+  .sw{position:relative;width:48px;height:28px;flex:0 0 48px;cursor:pointer}
+  .sw input{display:none}
+  .sw .track{position:absolute;inset:0;background:#ccc;border-radius:999px;transition:background .2s}
+  .sw .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .sw input:checked + .track{background:var(--acento)}
+  .sw input:checked + .track + .knob{transform:translateX(20px)}
+  .btn{background:var(--acento);color:#fff;border:none;border-radius:12px;padding:.85rem 1.5rem;font-weight:700;font-size:1rem;cursor:pointer;font-family:var(--font);width:100%;margin-top:1rem}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .msg{text-align:center;margin-top:.8rem;font-size:.9rem;min-height:1.2rem}
+  .ok{color:var(--acento);font-weight:600}
+  .err{color:#c0392b;font-weight:600}
+  .ley{font-size:.78rem;color:var(--gris);text-align:center;margin-top:1.5rem;line-height:1.5}
+  .politica h3{font-size:1.02rem;color:var(--acento);margin:1.1rem 0 .3rem;letter-spacing:-.01em}
+  .politica p{margin:.4rem 0;color:#333}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <img id="brandLogo" alt="Logo">
+    <span class="nom" id="brandNom">Centro de Privacidad</span>
+  </div>
+
+  <div id="vista-carga" class="card"><p class="sub" style="text-align:center">Cargando…</p></div>
+
+  <!-- Consentimiento (si hay ?c=token) -->
+  <div id="vista-consent" class="card" style="display:none">
+    <h1>Tu consentimiento</h1>
+    <p class="sub" id="consent-sub"></p>
+    <div id="consent-props" style="margin-top:1rem"></div>
+    <button class="btn" id="consent-btn" onclick="guardar()">Guardar mis preferencias</button>
+    <div class="msg" id="consent-msg"></div>
+    <p class="sub" style="margin-top:1rem">Puedes volver a este enlace cuando quieras para cambiar o <strong>revocar</strong> tu consentimiento.</p>
+  </div>
+
+  <!-- Ejercer derechos (si hay token válido) -->
+  <div id="vista-derechos" class="card" style="display:none">
+    <h2 class="sec" style="margin-top:0">Ejercer tus derechos</h2>
+    <p class="sub">Como representante, puedes solicitar al colegio: acceso, rectificación, supresión, oposición, portabilidad o bloqueo de los datos de tu pupilo/a (Ley 21.719).</p>
+    <select id="der-tipo" style="width:100%;padding:.7rem;border:1px solid var(--borde);border-radius:10px;font-family:var(--font);font-size:1rem;margin-top:.8rem">
+      <option value="acceso">Acceso (saber qué datos tienen)</option>
+      <option value="rectificacion">Rectificación (corregir datos)</option>
+      <option value="supresion">Supresión (eliminar datos)</option>
+      <option value="oposicion">Oposición (que dejen de tratarlos)</option>
+      <option value="portabilidad">Portabilidad (recibir una copia)</option>
+      <option value="bloqueo">Bloqueo (suspender el tratamiento)</option>
+    </select>
+    <textarea id="der-detalle" rows="3" placeholder="Cuéntanos tu solicitud (opcional)…" style="width:100%;padding:.7rem;border:1px solid var(--borde);border-radius:10px;font-family:var(--font);font-size:.95rem;margin-top:.6rem;resize:vertical"></textarea>
+    <button class="btn" id="der-btn" onclick="enviarDerecho()">Enviar solicitud</button>
+    <div class="msg" id="der-msg"></div>
+  </div>
+
+  <!-- Política -->
+  <div id="vista-politica" class="card politica" style="display:none">
+    <h1 id="pol-titulo">Política de Privacidad</h1>
+    <div id="pol-cuerpo"></div>
+    <div id="pol-contacto" class="sub" style="margin-top:1rem"></div>
+    <span class="pill" id="pol-version"></span>
+  </div>
+
+  <p class="ley">Tratamiento de datos conforme a la <strong>Ley N° 21.719</strong> de Protección de Datos Personales.</p>
+</div>
+
+<script>
+function tenantId(){
+  var q=new URLSearchParams(location.search).get('tenant');
+  if(q) return q.toLowerCase().replace(/[^a-z0-9\-]/g,'');
+  var host=location.hostname, parts=host.split('.');
+  if(host==='localhost'||host.indexOf('127.')===0||parts.length<3) return 'default';
+  return parts[0].toLowerCase().replace(/[^a-z0-9\-]/g,'');
+}
+var TID=tenantId();
+var TOKEN=(new URLSearchParams(location.search).get('c')||'').replace(/[^A-Za-z0-9\-]/g,'');
+var PROPS=[]; // propósitos de la política (para la vista consentimiento)
+
+function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function api(payload){
+  return fetch('/api/privacidad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json();});
+}
+function aplicarMarca(d){
+  if(d && d.colegioNombre){ document.getElementById('brandNom').textContent=d.colegioNombre; document.title='Privacidad · '+d.colegioNombre; }
+  if(d && d.colorPrimario){ document.documentElement.style.setProperty('--acento',d.colorPrimario); document.documentElement.style.setProperty('--acento-2',d.colorPrimario); }
+  if(d && d.logoUrl){ var l=document.getElementById('brandLogo'); l.src=d.logoUrl; l.style.display='block'; }
+}
+function renderPolitica(d){
+  document.getElementById('vista-carga').style.display='none';
+  var cont=document.getElementById('pol-cuerpo');
+  if(!d.publicada){ document.getElementById('vista-politica').style.display='block'; cont.innerHTML='<p class="par">El colegio aún no ha publicado su política de privacidad.</p>'; document.getElementById('pol-titulo').textContent='Política de Privacidad'; return; }
+  var html='', first=true;
+  (d.politicaTexto||'').split('\n').forEach(function(ln){
+    if(ln.indexOf('## ')===0){
+      if(first){ document.getElementById('pol-titulo').textContent=ln.slice(3); first=false; }
+      else html+='<h3>'+esc(ln.slice(3))+'</h3>';
+    } else if(ln.trim()){ html+='<p>'+esc(ln)+'</p>'; }
+  });
+  cont.innerHTML=html;
+  if(d.contacto && (d.contacto.nombre||d.contacto.email)){
+    document.getElementById('pol-contacto').innerHTML='<strong>Contacto de privacidad:</strong> '+esc(d.contacto.nombre||'')+(d.contacto.email?(' · '+esc(d.contacto.email)):'');
+  }
+  document.getElementById('pol-version').textContent='Versión '+(d.politicaVersion||1);
+  document.getElementById('vista-politica').style.display='block';
+}
+function renderConsent(est, d){
+  document.getElementById('vista-carga').style.display='none';
+  document.getElementById('consent-sub').innerHTML='Consentimiento para los datos de <strong>'+esc(est.estudianteNombre||'tu pupilo/a')+'</strong> · año '+esc(String(est.anio||''));
+  var vig=est.vigente||{};
+  var cont=document.getElementById('consent-props');
+  cont.innerHTML=PROPS.map(function(p){
+    var on=!!vig[p.id];
+    return '<div class="prop"><div class="txt"><div class="pn">'+esc(p.nombre)+'</div><div class="pd">'+esc(p.desc)+'</div></div>'
+      +'<label class="sw"><input type="checkbox" data-id="'+esc(p.id)+'"'+(on?' checked':'')+'><span class="track"></span><span class="knob"></span></label></div>';
+  }).join('');
+  document.getElementById('vista-consent').style.display='block';
+  document.getElementById('vista-derechos').style.display='block';
+}
+function enviarDerecho(){
+  var btn=document.getElementById('der-btn'), msg=document.getElementById('der-msg');
+  var tipo=document.getElementById('der-tipo').value, detalle=document.getElementById('der-detalle').value||'';
+  btn.disabled=true; msg.className='msg'; msg.textContent='Enviando…';
+  api({tenant:TID, action:'solicitud_derecho', token:TOKEN, tipo:tipo, detalle:detalle}).then(function(r){
+    btn.disabled=false;
+    if(r && r.ok){ msg.className='msg ok'; msg.textContent='✅ Solicitud enviada. El colegio la revisará.'; document.getElementById('der-detalle').value=''; }
+    else { msg.className='msg err'; msg.textContent='No se pudo enviar. Revisa tu enlace.'; }
+  }).catch(function(){ btn.disabled=false; msg.className='msg err'; msg.textContent='Error de conexión. Intenta nuevamente.'; });
+}
+function guardar(){
+  var btn=document.getElementById('consent-btn'), msg=document.getElementById('consent-msg');
+  var props={};
+  document.querySelectorAll('#consent-props input[type=checkbox]').forEach(function(c){ props[c.getAttribute('data-id')]=c.checked; });
+  btn.disabled=true; msg.className='msg'; msg.textContent='Guardando…';
+  api({tenant:TID, action:'guardar', token:TOKEN, propositos:props}).then(function(r){
+    btn.disabled=false;
+    if(r && r.ok){ msg.className='msg ok'; msg.textContent='✅ Preferencias guardadas el '+new Date().toLocaleDateString('es-CL'); }
+    else { msg.className='msg err'; msg.textContent='No se pudo guardar. Revisa tu enlace.'; }
+  }).catch(function(){ btn.disabled=false; msg.className='msg err'; msg.textContent='Error de conexión. Intenta nuevamente.'; });
+}
+
+/* Arranque */
+api({tenant:TID, action:'politica'}).then(function(d){
+  aplicarMarca(d);
+  PROPS = (d && d.propositos) ? d.propositos : [];
+  renderPolitica(d||{publicada:false});
+  if(TOKEN){
+    api({tenant:TID, action:'estado', token:TOKEN}).then(function(est){
+      if(est && est.ok){ renderConsent(est, d); }
+      else { document.getElementById('vista-consent').style.display='block'; document.getElementById('consent-sub').innerHTML='<span class="err">Enlace no válido o expirado.</span>'; document.getElementById('consent-btn').style.display='none'; document.getElementById('consent-props').innerHTML=''; }
+    }).catch(function(){});
+  }
+}).catch(function(){
+  document.getElementById('vista-carga').innerHTML='<p class="err" style="text-align:center">No se pudo cargar. Intenta nuevamente.</p>';
+});
+</script>
+</body>
+</html>
